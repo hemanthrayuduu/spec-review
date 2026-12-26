@@ -125,7 +125,8 @@ def test_the_memory_of_a_process_with_keys_is_closed_to_the_others(monkeypatch: 
     pytest.param(_fills_memory, Allowance(1, 400), "stopped at", marks=pytest.mark.skipif(sys.platform != "linux", reason="Linux only"))])
 def test_a_process_that_opens_a_strangers_pdf_has_limits(tmp_path: Path, does: Any, allowed: Allowance, answer: str) -> None:
     settings = engine_settings(tmp_path, job_in_subprocess=True)
-    assert run_work(settings, does, str(tmp_path), allowed=allowed).startswith(answer)
+    # On Linux it may write only to a folder it was given, so without that the limits would never be reached.
+    assert run_work(settings, does, str(tmp_path), allowed=allowed, writes=[tmp_path]).startswith(answer)
 
 
 def test_the_limits_are_set_before_anything_is_opened(monkeypatch: pytest.MonkeyPatch) -> None:
