@@ -1,0 +1,32 @@
+# Secrets, history and local state never go into an image
+.env
+**/.env*
+**/.streamlit/secrets.toml
+.git
+.venv
+.claude/
+**/__pycache__
+.pytest_cache
+.mypy_cache
+.ruff_cache
+**/.DS_Store
+.playwright-mcp
+.vscode
+.superpowers
+runs/
+data/uploads/
+data/engine/
+data/knowledge/review_exceptions.csv
+
+# Raw packages are not redistributed: only the Lakeview sample and the knowledge documents
+data/raw/*
+!data/raw/dev/
+data/raw/dev/*
+!data/raw/dev/lakeview/
+!data/raw/knowledge/
+
+# Not needed at runtime
+tests/
+site/
+
+data/packs/*/review_exceptions.csv

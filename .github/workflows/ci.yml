@@ -1,0 +1,26 @@
+name: tests
+on:
+  push:
+  pull_request:
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.3.2
+      - run: uvx ruff@0.17.8 check .
+  pytest:
+    runs-on: ubuntu-latest
+    env:
+      PROVIDER_LLM: mock
+      PROVIDER_OCR: local
+    steps:
+      - uses: actions/checkout@v7
+      # setup-uv publishes exact version tags only (no floating major tag).
+      - uses: astral-sh/setup-uv@v10.3.2
+        with:
+          python-version: "3.11"
+          enable-cache: true
+      - run: sudo apt-get update && sudo apt-get install -y tesseract-ocr
+      - run: uv sync --locked
+      - run: uv run pytest

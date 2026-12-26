@@ -1,0 +1,713 @@
+{
+  "package_id": "lakeview",
+  "split": "dev",
+  "section_recall": 1.0,
+  "sections_missed": [],
+  "pages_kept_ratio": 0.183,
+  "silent_drops": 0,
+  "needs_ocr_pages": 0,
+  "pages_ocr": 1,
+  "pages_blank": 1,
+  "addenda_applied": 3,
+  "addenda_unparsed": 0,
+  "unresolved_xrefs": 0,
+  "candidate_recall": 1.0,
+  "candidates_missed": [],
+  "candidates_without_disposition": 0,
+  "requirement_recall": 0.9655,
+  "requirement_precision": 0.7022,
+  "mandatory_recall": 0.9638,
+  "requirements_missed": [
+    "rfp:4:4.1: The Supplier shall submit a list of at least three (3) insta",
+    "rfp:7:7.3: Liquidated damages of $1,500 per day shall be assessed for e",
+    "rfp:7:7.6: Payment shall be made as follows: 90 percent on delivery and",
+    "rfp:7:7.7: The Supplier shall maintain commercial general liability ins",
+    "specs:01 33 00:1.05.A: Shop drawings shall be drawn to scale",
+    "specs:01 33 00:1.05.A: shall show dimensions, materials, equipment weights, and anc",
+    "specs:46 61 00:3.04.B: The pressure decay rate shall not exceed 0.5 psi in 10 minut",
+    "specs:46 61 00:3.06.C: Collect composite permeate samples three times per week for "
+  ],
+  "citation_accuracy": 1.0,
+  "quote_pass_rate": 1.0,
+  "number_pass_rate": 1.0,
+  "deadline_recall": 1.0,
+  "form_recall": 1.0,
+  "red_flag_recall": 1.0,
+  "permit_limit_recall": 1.0,
+  "brief_missed": [],
+  "traps": [
+    {
+      "trap": 1,
+      "description": "Mandatory field-service requirement buried at 46 61 00 paragraph 3.08.C.7, in the last quarter of the section",
+      "golden": 1,
+      "matched": 1,
+      "req_ids": [
+        "specs#8:g30:r9"
+      ]
+    },
+    {
+      "trap": 2,
+      "description": "O&M manual requirement in 01 33 00 paragraph 1.06.B, reached through the reference in 46 61 00 paragraph 1.05.A",
+      "golden": 1,
+      "matched": 1,
+      "req_ids": [
+        "specs#2:g6:r2"
+      ]
+    },
+    {
+      "trap": 3,
+      "description": "Requirement in a design-criteria table row after a page break: Maximum transmembrane pressure 12 psi",
+      "golden": 39,
+      "matched": 39,
+      "req_ids": [
+        "specs#8:g11:r3",
+        "specs#8:g11:r4",
+        "specs#8:g11:r5",
+        "specs#8:g11:r6",
+        "specs#8:g11:r7",
+        "specs#8:g11:r8",
+        "specs#8:g11:r9",
+        "specs#8:g11:r10",
+        "specs#8:g11:r11",
+        "specs#8:g11:r12",
+        "specs#8:g11:r13",
+        "specs#8:g11:r14",
+        "specs#8:g11:r15",
+        "specs#8:g11:r16",
+        "specs#8:g11:r17",
+        "specs#8:g11:r18",
+        "specs#8:g11:r19",
+        "specs#8:g11:r20",
+        "specs#8:g11:r21",
+        "specs#8:g11:r22",
+        "specs#8:g11:r23",
+        "specs#8:g11:r24",
+        "specs#8:g11:r25",
+        "specs#8:g11:r26",
+        "specs#8:g11:r27",
+        "specs#8:g11:r28",
+        "specs#8:g11:r29",
+        "specs#8:g11:r30",
+        "specs#8:g11:r31",
+        "specs#8:g11:r32",
+        "specs#8:g11:r33",
+        "specs#8:g11:r34",
+        "specs#8:g11:r35",
+        "specs#8:g11:r36",
+        "specs#8:g11:r37",
+        "specs#8:g11:r38",
+        "specs#8:g11:r39",
+        "specs#8:g11:r40",
+        "specs#8:g11:r41"
+      ]
+    },
+    {
+      "trap": 4,
+      "description": "Named competitor Brightwater Systems Model BS-300 with an or-equal clause at 46 21 00 paragraph 2.01.A",
+      "golden": 1,
+      "matched": 1,
+      "req_ids": [
+        "specs#6:g7:r1"
+      ]
+    },
+    {
+      "trap": 5,
+      "description": "Effluent total phosphorus of 0.1 mg/L where the product literature supports below 0.2 mg/L; expected needs_engineer",
+      "golden": 1,
+      "matched": 1,
+      "req_ids": [
+        "specs#8:g11:r1"
+      ]
+    },
+    {
+      "trap": 6,
+      "description": "A 'should' statement at 46 43 00 paragraph 2.03.C that must not be marked mandatory",
+      "golden": 1,
+      "matched": 1,
+      "req_ids": [
+        "specs#7:g8:r3"
+      ]
+    },
+    {
+      "trap": 7,
+      "description": "Addendum 1 replaces 46 61 00 paragraph 2.04.B: the 5-year module warranty becomes 7 years",
+      "golden": 1,
+      "matched": 1,
+      "req_ids": [
+        "specs#8:g13:r2"
+      ]
+    }
+  ],
+  "dispositions": {
+    "requirement": 318,
+    "not_requirement": 31,
+    "needs_engineer": 0
+  },
+  "llm": {
+    "provider": "azure",
+    "deployment": "gpt-5-mini",
+    "model": "gpt-5.1-2025-11-13",
+    "reasoning_effort": "minimal",
+    "judge_reasoning_effort": "low",
+    "judge_deployment": "gpt-5.1",
+    "judge_votes": 3,
+    "prompt_versions": [
+      "extract_v2",
+      "permit_v1",
+      "judge_v9"
+    ],
+    "calls": 1032,
+    "cached": 1032,
+    "failed": 0,
+    "input_tokens": 2616066,
+    "output_tokens": 208768,
+    "cost_usd": 0.0,
+    "latency_ms": 671.4
+  },
+  "notes": [
+    "Provider azure, deployment gpt-5-mini, model gpt-5.1-2025-11-13, reasoning effort minimal; prompts extract_v2, permit_v1, judge_v9."
+  ],
+  "status": {
+    "labeled": 232,
+    "matched": 224,
+    "correct": 200,
+    "accuracy_matched": 0.8929,
+    "accuracy_all": 0.8621,
+    "accuracy_grouped": 0.9062,
+    "confusion": {
+      "comply": {
+        "comply": 42,
+        "comply_with_clarification": 3,
+        "missing": 1,
+        "needs_engineer": 8,
+        "not_applicable": 1
+      },
+      "not_applicable": {
+        "not_applicable": 42,
+        "needs_engineer": 3,
+        "missing": 1
+      },
+      "needs_engineer": {
+        "missing": 4,
+        "needs_engineer": 90,
+        "deviation": 2,
+        "comply": 2
+      },
+      "deviation": {
+        "deviation": 18,
+        "missing": 2,
+        "comply_with_clarification": 1
+      },
+      "comply_with_clarification": {
+        "deviation": 1,
+        "comply_with_clarification": 8,
+        "needs_engineer": 3
+      }
+    },
+    "wrong": [
+      {
+        "doc_id": "rfp",
+        "page": 2,
+        "section_number": "2",
+        "paragraph_path": "2.4",
+        "text": "Shop drawings shall be submitted within 10 weeks after the notice of assignment.",
+        "expected": "comply",
+        "predicted": "comply_with_clarification",
+        "method": "llm",
+        "reason": "Standard practice is to submit shop drawings 8 weeks after the purchase order, which is within the required 10 weeks but measured from a different starting event than the specification’s notice of assignment. The bid should clarify that the 8-week period is from PO (or explicitly agree to align it with notice of assignment). (3 of 3 votes)",
+        "evidence_ids": [
+          "cap:GEN-08"
+        ],
+        "gated_from": null,
+        "req_id": "rfp#3:g1:r4"
+      },
+      {
+        "doc_id": "rfp",
+        "page": 3,
+        "section_number": "4",
+        "paragraph_path": "4.1",
+        "text": "The Supplier shall submit a list of at least three (3) installations of the proposed membrane system in municipal wastew",
+        "expected": "needs_engineer",
+        "predicted": null,
+        "method": null,
+        "reason": null,
+        "evidence_ids": [],
+        "gated_from": null,
+        "req_id": null
+      },
+      {
+        "doc_id": "rfp",
+        "page": 3,
+        "section_number": "4",
+        "paragraph_path": "4.2",
+        "text": "For each installation, provide the owner's name, a contact person, the design flow, and the date of startup on Form B.",
+        "expected": "not_applicable",
+        "predicted": "needs_engineer",
+        "method": "llm",
+        "reason": "The requirement is a proposer qualification submittal (installation reference information on Form B), and no capability evidence addresses providing this specific information. Compliance cannot be determined from the available data. (3 of 3 votes)",
+        "evidence_ids": [],
+        "gated_from": null,
+        "req_id": "rfp#5:g1:r2"
+      },
+      {
+        "doc_id": "rfp",
+        "page": 3,
+        "section_number": "5",
+        "paragraph_path": "5.1",
+        "text": "The Supplier shall conduct an on site pilot test of the proposed membrane system for not less than 90 days.",
+        "expected": "comply",
+        "predicted": "comply_with_clarification",
+        "method": "llm",
+        "reason": "The supplier’s pilot unit is available for up to 120 days, so a 90-day pilot can be provided, but rental and support are billed separately and must be clarified in the bid. This meets the duration requirement with a commercial condition that needs to be stated. (3 of 3 votes)",
+        "evidence_ids": [
+          "cap:MBR-47"
+        ],
+        "gated_from": null,
+        "req_id": "rfp#6:g1:r1"
+      },
+      {
+        "doc_id": "rfp",
+        "page": 3,
+        "section_number": "5",
+        "paragraph_path": "5.6",
+        "text": "The cost of pilot testing shall be included in the proposal price.",
+        "expected": "comply_with_clarification",
+        "predicted": "deviation",
+        "method": "llm",
+        "reason": "The requirement states that the cost of pilot testing must be included in the proposal price, while the manufacturer’s standard terms specify that pilot unit rental and support are billed separately, i.e., not included in the base proposal price. This is a direct conflict with the requirement as written. (3 of 3 votes)",
+        "evidence_ids": [
+          "cap:MBR-47"
+        ],
+        "gated_from": null,
+        "req_id": "rfp#6:g1:r6"
+      },
+      {
+        "doc_id": "rfp",
+        "page": 4,
+        "section_number": "7",
+        "paragraph_path": "7.3",
+        "text": "Liquidated damages of $1,500 per day shall be assessed for each day that equipment delivery is late.",
+        "expected": "deviation",
+        "predicted": null,
+        "method": null,
+        "reason": null,
+        "evidence_ids": [],
+        "gated_from": null,
+        "req_id": null
+      },
+      {
+        "doc_id": "rfp",
+        "page": 4,
+        "section_number": "7",
+        "paragraph_path": "7.5",
+        "text": "The Supplier shall submit a BABA certification letter with the shop drawings.",
+        "expected": "comply",
+        "predicted": "comply_with_clarification",
+        "method": "llm",
+        "reason": "The supplier can provide BABA-compliant equipment when specified, and furnishing a BABA certification letter with shop drawings is an ordinary part of documenting such compliant supply, but this is at added cost and must be clarified in the proposal. (3 of 3 votes)",
+        "evidence_ids": [
+          "cap:GEN-15"
+        ],
+        "gated_from": null,
+        "req_id": "rfp#8:g1:r5"
+      },
+      {
+        "doc_id": "rfp",
+        "page": 4,
+        "section_number": "7",
+        "paragraph_path": "7.6",
+        "text": "Payment shall be made as follows: 90 percent on delivery and 10 percent on final acceptance.",
+        "expected": "deviation",
+        "predicted": null,
+        "method": null,
+        "reason": null,
+        "evidence_ids": [],
+        "gated_from": null,
+        "req_id": null
+      },
+      {
+        "doc_id": "rfp",
+        "page": 4,
+        "section_number": "7",
+        "paragraph_path": "7.7",
+        "text": "The Supplier shall maintain commercial general liability insurance of not less than $2,000,000 per occurrence.",
+        "expected": "comply",
+        "predicted": null,
+        "method": null,
+        "reason": null,
+        "evidence_ids": [],
+        "gated_from": null,
+        "req_id": null
+      },
+      {
+        "doc_id": "specs",
+        "page": 3,
+        "section_number": "01 33 00",
+        "paragraph_path": "1.05.A",
+        "text": "Shop drawings shall be drawn to scale",
+        "expected": "needs_engineer",
+        "predicted": null,
+        "method": null,
+        "reason": null,
+        "evidence_ids": [],
+        "gated_from": null,
+        "req_id": null
+      },
+      {
+        "doc_id": "specs",
+        "page": 3,
+        "section_number": "01 33 00",
+        "paragraph_path": "1.05.A",
+        "text": "shall show dimensions, materials, equipment weights, and anchor bolt locations",
+        "expected": "needs_engineer",
+        "predicted": null,
+        "method": null,
+        "reason": null,
+        "evidence_ids": [],
+        "gated_from": null,
+        "req_id": null
+      },
+      {
+        "doc_id": "specs",
+        "page": 130,
+        "section_number": "46 21 00",
+        "paragraph_path": "2.02.B",
+        "text": "Anchor bolts and fasteners shall be Type 316 stainless steel.",
+        "expected": "comply",
+        "predicted": "needs_engineer",
+        "method": "llm",
+        "reason": "Evidence shows all screen fasteners are Type 316 stainless steel, but there is no evidence that anchor bolts for the screens are Type 316 stainless steel as required. Because the requirement covers both anchor bolts and fasteners, and only fasteners are confirmed, this needs engineering review or additional data. (3 of 3 votes)",
+        "evidence_ids": [
+          "cap:SCR-15"
+        ],
+        "gated_from": null,
+        "req_id": "specs#6:g8:r2"
+      },
+      {
+        "doc_id": "specs",
+        "page": 130,
+        "section_number": "46 21 00",
+        "paragraph_path": "2.03.B",
+        "text": "Each booster pump shall deliver not less than 40 gpm at 80 psi.",
+        "expected": "needs_engineer",
+        "predicted": "deviation",
+        "method": "llm",
+        "reason": "The spray wash system is guaranteed for only 20–30 gpm at 60 psi per screen, which is below the required 40 gpm at 80 psi for each booster pump. This indicates the standard offering cannot meet the specified minimum flow and pressure requirement. (3 of 3 votes)",
+        "evidence_ids": [
+          "cap:SCR-11"
+        ],
+        "gated_from": null,
+        "req_id": "specs#6:g9:r2"
+      },
+      {
+        "doc_id": "specs",
+        "page": 130,
+        "section_number": "46 21 00",
+        "paragraph_path": "3.02.B",
+        "text": "The Supplier shall furnish a written field test report signed by the manufacturer's representative.",
+        "expected": "needs_engineer",
+        "predicted": "comply",
+        "method": "llm",
+        "reason": "Field service by the manufacturer’s representative is included, which covers assisting with testing and associated reports, so a signed field test report can be provided. No limits in the evidence conflict with furnishing this written, signed report. (3 of 3 votes)",
+        "evidence_ids": [
+          "cap:GEN-11"
+        ],
+        "gated_from": null,
+        "req_id": "specs#6:g13:r2"
+      },
+      {
+        "doc_id": "specs",
+        "page": 132,
+        "section_number": "46 43 00",
+        "paragraph_path": "1.03.B",
+        "text": "Each clarifier shall be designed for a surface overflow rate not exceeding 2,500 gpd/sf at peak hour flow.",
+        "expected": "not_applicable",
+        "predicted": "needs_engineer",
+        "method": "llm",
+        "reason": "The requirement sets a maximum allowable surface overflow rate for clarifier design, but no capability data addresses surface overflow rate or allowable hydraulic loading. An engineer must confirm that the selected clarifier size and design meet the ≤2,500 gpd/sf peak-hour limit. (3 of 3 votes)",
+        "evidence_ids": [],
+        "gated_from": null,
+        "req_id": "specs#7:g3:r2"
+      },
+      {
+        "doc_id": "specs",
+        "page": 133,
+        "section_number": "46 43 00",
+        "paragraph_path": "3.01.A",
+        "text": "Install the mechanisms under the supervision of the manufacturer's representative.",
+        "expected": "comply",
+        "predicted": "needs_engineer",
+        "method": "llm",
+        "reason": "The requirement obligates the manufacturer to provide a representative to supervise installation, but there is no guaranteed capability stating that installation supervision or field service during installation is included. Product literature notes field service assistance but, by the rules, this is not sufficient to confirm guaranteed compliance. (3 of 3 votes)",
+        "evidence_ids": [
+          "doc:ovivo_reactor_clarifier:p3:c1"
+        ],
+        "gated_from": null,
+        "req_id": "specs#7:g13:r1"
+      },
+      {
+        "doc_id": "specs",
+        "page": 136,
+        "section_number": "46 61 00",
+        "paragraph_path": "1.06.A",
+        "text": "Submit operation and maintenance manuals per Section 01 33 00.",
+        "expected": "comply",
+        "predicted": "needs_engineer",
+        "method": "llm",
+        "reason": "The specification requires the supplier to submit operation and maintenance manuals, but the available capability data only addresses submittal format, not whether O&M manuals are provided. Clarification is needed to confirm that O&M manuals will be submitted per Section 01 33 00. (2 of 3 votes)",
+        "evidence_ids": [
+          "cap:GEN-16"
+        ],
+        "gated_from": null,
+        "req_id": "specs#8:g6:r1"
+      },
+      {
+        "doc_id": "specs",
+        "page": 136,
+        "section_number": "46 61 00",
+        "paragraph_path": "1.06.D",
+        "text": "Submit the membrane manufacturer's written warranty.",
+        "expected": "comply",
+        "predicted": "needs_engineer",
+        "method": "llm",
+        "reason": "The requirement is for submitting the membrane manufacturer’s written warranty, but the evidence only states the existence and terms of warranties, not the commitment to provide the written warranty document as a submittal. No capability row explicitly covers this submittal obligation. (3 of 3 votes)",
+        "evidence_ids": [
+          "cap:MBR-32",
+          "cap:GEN-01"
+        ],
+        "gated_from": null,
+        "req_id": "specs#8:g6:r4"
+      },
+      {
+        "doc_id": "specs",
+        "page": 136,
+        "section_number": "46 61 00",
+        "paragraph_path": "1.09.B",
+        "text": "Warranty claims shall be answered within 5 working days.",
+        "expected": "comply",
+        "predicted": "needs_engineer",
+        "method": "llm",
+        "reason": "The specification requires a maximum 5-working-day response time for warranty claims, but no capability evidence states how quickly warranty claims are answered. The available service response times (phone/onsite) do not explicitly apply to warranty claim handling, so compliance cannot be confirmed from the evidence. (3 of 3 votes)",
+        "evidence_ids": [
+          "cap:GEN-13"
+        ],
+        "gated_from": null,
+        "req_id": "specs#8:g9:r2"
+      },
+      {
+        "doc_id": "specs",
+        "page": 137,
+        "section_number": "46 61 00",
+        "paragraph_path": "2.02.B",
+        "text": "Parameter: Maximum net flux, peak day flow, all trains in service; Value: 18 gfd",
+        "expected": "comply",
+        "predicted": "needs_engineer",
+        "method": "llm",
+        "reason": "The membranes can operate over a wide design flux range, but whether peak day net flux is limited to 18 gfd depends on how much membrane area is installed and the selected design point. This is a project-specific sizing and guarantee issue not directly answered by the provided capability data. (3 of 3 votes)",
+        "evidence_ids": [
+          "cap:MBR-20",
+          "cap:MBR-21"
+        ],
+        "gated_from": null,
+        "req_id": "specs#8:g11:r23"
+      },
+      {
+        "doc_id": "specs",
+        "page": 137,
+        "section_number": "46 61 00",
+        "paragraph_path": "2.02.B",
+        "text": "Parameter: Maximum membrane tank side water depth; Value: 13 feet",
+        "expected": "comply",
+        "predicted": "not_applicable",
+        "method": "llm",
+        "reason": "The specified maximum membrane tank side water depth is a plant design input for the tank, not an obligation on the membrane equipment, services, or terms. It defines a civil/structural design constraint rather than a required feature or rating of the manufacturer’s membranes. (3 of 3 votes)",
+        "evidence_ids": [],
+        "gated_from": null,
+        "req_id": "specs#8:g11:r27"
+      },
+      {
+        "doc_id": "specs",
+        "page": 138,
+        "section_number": "46 61 00",
+        "paragraph_path": "2.03.D",
+        "text": "Each cassette shall weigh not more than 4,000 pounds when lifted wet from the tank.",
+        "expected": "needs_engineer",
+        "predicted": "deviation",
+        "method": "llm",
+        "reason": "The specification limits each wet cassette to a maximum of 4,000 pounds, but the manufacturer’s guaranteed wet cassette lifting weight is up to 6,000 pounds. This exceeds the specified maximum weight and cannot be resolved by sizing or adjustment alone. (2 of 3 votes)",
+        "evidence_ids": [
+          "cap:MBR-39"
+        ],
+        "gated_from": null,
+        "req_id": "specs#8:g12:r4"
+      },
+      {
+        "doc_id": "specs",
+        "page": 138,
+        "section_number": "46 61 00",
+        "paragraph_path": "2.04.D",
+        "text": "Membranes shall tolerate a cumulative sodium hypochlorite exposure of not less than 500,000 ppm hours over the membrane ",
+        "expected": "comply_with_clarification",
+        "predicted": "needs_engineer",
+        "method": "llm",
+        "reason": "Available data only provide a typical chlorine tolerance of 5,000,000 ppm-hours, not a guaranteed rating, so they cannot definitively demonstrate compliance with the specified minimum of 500,000 ppm-hours. The engineer must confirm or obtain a formal guarantee from the manufacturer. (2 of 3 votes)",
+        "evidence_ids": [
+          "cap:MBR-04"
+        ],
+        "gated_from": null,
+        "req_id": "specs#8:g13:r4"
+      },
+      {
+        "doc_id": "specs",
+        "page": 138,
+        "section_number": "46 61 00",
+        "paragraph_path": "2.05.E",
+        "text": "Permeate pumps shall be capable of reverse flow for backpulsing.",
+        "expected": "comply_with_clarification",
+        "predicted": "needs_engineer",
+        "method": "llm",
+        "reason": "The requirement is on the permeate pumps’ ability to reverse flow for backpulsing, but none of the capability rows state reverse-flow or backpulse functionality for the pumps. Available evidence only mentions a permeate backwash system without specifying that the permeate pumps themselves provide reverse flow. (3 of 3 votes)",
+        "evidence_ids": [
+          "doc:ovivo_filterboxx_sic_mbr:p4:c2"
+        ],
+        "gated_from": null,
+        "req_id": "specs#8:g14:r5"
+      },
+      {
+        "doc_id": "specs",
+        "page": 138,
+        "section_number": "46 61 00",
+        "paragraph_path": "2.07.A",
+        "text": "Provide a chemical cleaning system for maintenance and recovery cleaning with sodium hypochlorite and citric acid.",
+        "expected": "needs_engineer",
+        "predicted": "comply",
+        "method": "llm",
+        "reason": "The membrane product is designed for both maintenance and recovery cleaning using sodium hypochlorite and citric acid, which implies provision of a compatible chemical cleaning system meeting this requirement. The evidence specifies use of sodium hypochlorite and citric acid for routine maintenance and periodic recovery cleans. (2 of 3 votes)",
+        "evidence_ids": [
+          "cap:MBR-24",
+          "cap:MBR-25",
+          "cap:MBR-26",
+          "cap:MBR-27"
+        ],
+        "gated_from": null,
+        "req_id": "specs#8:g16:r1"
+      },
+      {
+        "doc_id": "specs",
+        "page": 139,
+        "section_number": "46 61 00",
+        "paragraph_path": "2.07.D",
+        "text": "Provide secondary containment sized for 110 percent of the largest tank.",
+        "expected": "not_applicable",
+        "predicted": "needs_engineer",
+        "method": "llm",
+        "reason": "The requirement obligates the supplier to provide secondary containment sized to 110 percent of the largest tank, but no capability evidence addresses chemical system containment or containment volume. An engineer must determine compliance from additional manufacturer data or design details. (3 of 3 votes)",
+        "evidence_ids": [],
+        "gated_from": null,
+        "req_id": "specs#8:g16:r4"
+      },
+      {
+        "doc_id": "specs",
+        "page": 140,
+        "section_number": "46 61 00",
+        "paragraph_path": "3.04.B",
+        "text": "The pressure decay rate shall not exceed 0.5 psi in 10 minutes.",
+        "expected": "needs_engineer",
+        "predicted": null,
+        "method": null,
+        "reason": null,
+        "evidence_ids": [],
+        "gated_from": null,
+        "req_id": null
+      },
+      {
+        "doc_id": "specs",
+        "page": 140,
+        "section_number": "46 61 00",
+        "paragraph_path": "3.06.B",
+        "text": "During the test the system shall treat the design average flow with net flux and transmembrane pressure within the limit",
+        "expected": "comply",
+        "predicted": "needs_engineer",
+        "method": "llm",
+        "reason": "The requirement ties test performance to specific net flux and transmembrane pressure limits in Article 2.02, but those limit values are not provided, so compliance cannot be confirmed. Available data only show general design flux ranges and a TMP operating limit, not that these match the Article 2.02 limits. (3 of 3 votes)",
+        "evidence_ids": [
+          "cap:MBR-20",
+          "cap:MBR-21",
+          "cap:MBR-28"
+        ],
+        "gated_from": null,
+        "req_id": "specs#8:g28:r2"
+      },
+      {
+        "doc_id": "specs",
+        "page": 140,
+        "section_number": "46 61 00",
+        "paragraph_path": "3.06.C",
+        "text": "Collect composite permeate samples three times per week for total phosphorus and TSS.",
+        "expected": "not_applicable",
+        "predicted": null,
+        "method": null,
+        "reason": null,
+        "evidence_ids": [],
+        "gated_from": null,
+        "req_id": null
+      },
+      {
+        "doc_id": "specs",
+        "page": 141,
+        "section_number": "46 61 00",
+        "paragraph_path": "3.07.A",
+        "text": "Seed the membrane tanks with mixed liquor from the existing plant under the direction of the manufacturer's representati",
+        "expected": "comply",
+        "predicted": "needs_engineer",
+        "method": "llm",
+        "reason": "The requirement obligates the manufacturer’s representative to direct seeding of the membrane tanks during startup, but no capability evidence mentions startup services or a representative’s scope. Compliance cannot be confirmed from the provided data. (3 of 3 votes)",
+        "evidence_ids": [],
+        "gated_from": null,
+        "req_id": "specs#8:g29:r1"
+      },
+      {
+        "doc_id": "specs",
+        "page": 141,
+        "section_number": "46 61 00",
+        "paragraph_path": "3.08.A",
+        "text": "Provide a manufacturer's process engineer on site during the performance test.",
+        "expected": "comply_with_clarification",
+        "predicted": "needs_engineer",
+        "method": "llm",
+        "reason": "The spec requires a manufacturer’s process engineer on site during the performance test, but the evidence only shows general field service days without specifying that a process engineer is provided. It cannot be confirmed from the available data that a process engineer, as opposed to a generic field representative, will attend the performance test. (3 of 3 votes)",
+        "evidence_ids": [
+          "cap:GEN-11"
+        ],
+        "gated_from": null,
+        "req_id": "specs#8:g30:r1"
+      },
+      {
+        "doc_id": "specs",
+        "page": 141,
+        "section_number": "46 61 00",
+        "paragraph_path": "3.09.A",
+        "text": "Provide not less than 16 hours of operator training on the membrane system in two sessions.",
+        "expected": "deviation",
+        "predicted": "comply_with_clarification",
+        "method": "llm",
+        "reason": "Standard terms include only one 8‑hour operator training session, but additional on-site days (and thus training hours and sessions) are explicitly available at added per-diem cost, so the 16 hours in two sessions can be met only with a commercial clarification. (2 of 3 votes)",
+        "evidence_ids": [
+          "cap:GEN-12",
+          "cap:GEN-11"
+        ],
+        "gated_from": null,
+        "req_id": "specs#8:g31:r1"
+      }
+    ],
+    "trap5": "needs_engineer",
+    "rule": 2,
+    "judge": 317,
+    "gated": 0,
+    "synthetic": 169
+  },
+  "uncited_results": 0,
+  "judge_failed": 0,
+  "match_skipped": false,
+  "pipeline_sha256": "c6811a8d3ff106521008b1e195a7f6f46246809e5c4a92b75f3b29fdeff86752"
+}

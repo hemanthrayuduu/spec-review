@@ -1,0 +1,21 @@
+Copyright (c) 2026 Hemanth Rayudu. All rights reserved.
+
+This code is public so that it can be read and evaluated.
+
+You may read it, and you may download it and run it on your own computer to evaluate it. Every other use needs written
+permission from the copyright holder. That includes copying it into other work, changing it for use, distributing it,
+selling it, and offering it to others as a service.
+
+The software is provided "as is", without warranty of any kind, express or implied. The copyright holder is not liable
+for any claim, damages or other liability arising from the software or its use. It drafts; it does not decide. Check
+every result before relying on it.
+
+Parts made by others keep their own terms:
+
+- site/fonts/: Barlow and Barlow Condensed, Copyright 2017 The Barlow Project Authors, SIL Open Font License 1.1
+  (site/fonts/OFL.txt).
+- tests/fixtures/ufgs/: excerpts of Unified Facilities Guide Specifications, a work of the United States government.
+- data/knowledge/capabilities.csv: rows marked "public" quote short passages from published product literature. Each
+  one names its source.
+- The packages this code depends on (see pyproject.toml and uv.lock) are not included here and have their own licenses.
+  One of them, PyMuPDF, is offered under the GNU AGPL 3.0 or a commercial license from Artifex.

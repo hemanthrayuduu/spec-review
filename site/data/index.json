@@ -1,0 +1,18 @@
+[
+  {
+    "slug": "lakeview",
+    "title": "Lakeview plant upgrade",
+    "kind": "synthetic",
+    "about": "A fictional wastewater plant upgrade: an RFP, the technical specifications, a discharge permit and an addendum, with seven planted traps a careless reader would miss.",
+    "company": "Larkmere Process Equipment (fictional demo company)",
+    "total": 319,
+    "counts": {
+      "not_applicable": 103,
+      "comply": 52,
+      "needs_engineer": 135,
+      "deviation": 21,
+      "comply_with_clarification": 8
+    },
+    "run_date": "2026-12-24"
+  }
+]

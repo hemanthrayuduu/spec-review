@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spec Review Copilot</title>
+<meta name="description" content="Reads a whole bid package, quotes the requirements it finds with their pages, and checks them against what a manufacturer can build. Open a finished review, or upload your own bid.">
+<meta property="og:title" content="Spec Review Copilot">
+<meta property="og:description" content="Reads a whole bid package, quotes the requirements it finds with their pages, and checks them against what you can build. Open a finished review, or upload your own bid.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://spec-review-copilot.netlify.app/">
+<meta property="og:image" content="https://spec-review-copilot.netlify.app/social.png">
+<meta property="og:image:alt" content="A page of a bid with one requirement boxed in red, and the copilot's verdict beside it">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='3' width='20' height='26' fill='%23fff' stroke='%231a2b3c' stroke-width='2'/%3E%3Cpath d='M10 9h12M10 21h12' stroke='%231a2b3c' stroke-width='2'/%3E%3Crect x='9' y='12.5' width='14' height='5' fill='none' stroke='%23b3261e' stroke-width='2.5'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/barlow-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar">
+  <a class="brand" href="#/">Spec Review Copilot</a>
+  <button type="button" class="theme" id="theme" aria-label="Switch between light and dark">Dark</button>
+  <nav aria-label="Main">
+    <a href="#/review/lakeview" data-nav="review">Sample<span class="roomy"> review</span></a>
+    <a href="#/try" data-nav="try">Your <span class="roomy">own </span>bid</a>
+    <a href="#/accuracy" data-nav="accuracy">Accuracy</a>
+    <a href="#/how" data-nav="how">How it works</a>
+    <a href="https://github.com/hemanthrayuduu/spec-review">Code</a>
+  </nav>
+</header>
+
+<main id="main" tabindex="-1">
+
+  <section class="view" data-view="home">
+    <div class="pad">
+      <div class="hero">
+        <div class="hero-words">
+          <h1>Reads the whole bid and checks its requirements against what you can build</h1>
+          <p class="lede">Public works bids bury their terms across hundreds of pages. Spec Review Copilot finds the
+          requirements, quotes each one with its page, and says whether your products meet it and why. An engineer makes
+          the final call.</p>
+          <p class="actions"><a class="button" href="#/review/lakeview">Open the Lakeview review</a>
+          <a class="button second" href="#/try">Review your own bid</a>
+          <a href="#/accuracy">How accurate is it?</a></p>
+        </div>
+        <figure class="find" id="find" aria-live="polite">
+          <div class="crop" id="find-crop"><noscript><p>Turn on JavaScript to see the page this came from.</p></noscript></div>
+          <figcaption>
+            <p class="find-status" id="find-status"><span class="mark" data-s="deviation">D</span> Deviation</p>
+            <p id="find-why">The bid wants operating manuals no later than 30 days before startup. This company's terms
+            promise them 4 weeks before startup: two days late.</p>
+            <p class="find-where" id="find-where">Specifications page 3, section 01 33 00, paragraph 1.06.B</p>
+            <button type="button" class="plain" id="find-next">Show another</button>
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <div class="read">
+      <h2>What it did with Lakeview</h2>
+      <p>Lakeview is a fictional bid package for a wastewater plant upgrade: an RFP, specifications, a discharge permit
+      and an addendum, 154 pages in all. Reviewing it for a fictional equipment maker, the copilot:</p>
+      <ul class="facts" id="facts">
+        <li>listed <b>319</b> requirements, each quoted with its page;</li>
+        <li>flagged <b>21</b> places where the bid asks for more than the company promises;</li>
+        <li>marked <b>135</b> for an engineer, saying what is missing for each;</li>
+        <li>drafted the compliance matrix, the exceptions letter, the questions for the owner, and the marked-up
+        specifications.</li>
+      </ul>
+      <h2>Who it is for</h2>
+      <p>Companies that sell equipment into water and wastewater plants and have to answer each bid line by line: makers
+      of screens, clarifiers, aeration and membrane systems. That is what it was built and measured on.</p>
+      <p>A company's product data, and the bid sections it cares about, live in one small folder. Switch the folder and it
+      reviews for a different company. Other kinds of equipment should work the same way, but they are untested.</p>
+    </div>
+  </section>
+
+  <section class="view" data-view="try" hidden>
+    <div class="pad">
+      <div class="hero hero-try">
+        <div class="hero-words">
+          <h1>Review your own bid</h1>
+          <p class="lede">Upload up to 40 pages of a public bid for water or wastewater equipment. You get the same screen
+          as the sample: the requirements with their pages, a verdict on each, and drafts to download.</p>
+        </div>
+        <form class="find up" id="up" novalidate>
+          <fieldset id="up-fields">
+            <legend class="sr">The bid to review</legend>
+            <label class="drop" id="up-drop">
+              <input type="file" id="up-files" accept=".pdf,application/pdf" multiple aria-describedby="up-most">
+              <span class="drop-title">Drop PDFs here, or choose files</span>
+              <span class="small" id="up-most">At most 5 PDFs, 25 MB and 40 pages together</span>
+            </label>
+            <ul class="chosen" id="up-chosen" aria-label="Chosen files"></ul>
+            <p class="small">No bid at hand? <button type="button" class="link" id="up-sample">Use 16 pages of the Lakeview bid</button></p>
+            <p class="field"><label for="up-title">Project name (optional)</label>
+            <input type="text" id="up-title" maxlength="80" autocomplete="off"></p>
+            <label class="check"><input type="checkbox" id="up-public"> These are public documents and I may share them</label>
+            <button class="button" id="up-go">Start the review</button>
+          </fieldset>
+          <progress id="up-bar" max="1" value="0" aria-label="Sent so far" hidden></progress>
+          <p class="up-say" id="up-say" role="status"></p>
+          <noscript><p>Turn on JavaScript to upload a bid.</p></noscript>
+        </form>
+        <ul class="facts">
+          <li>No sign-in and no charge. Each internet connection gets 2 reviews a day.</li>
+          <li>40 pages take about 10 minutes. You can close the page and come back.</li>
+          <li>It checks against Larkmere, a fictional maker of screens, clarifiers, aeration and membrane systems. The
+          verdicts show how it works and say nothing about your own products.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="read">
+      <section id="mine" class="mine" hidden>
+        <h2>Reviews you started</h2>
+        <ul class="files" id="mine-list"></ul>
+      </section>
+      <h2>What happens to your files</h2>
+      <ul class="plain-list">
+        <li>They are kept on Microsoft Azure and deleted with the review after 7 days. Azure OpenAI's models read the
+        text.</li>
+        <li>Anyone who has the link to a review can open it. Nobody can list the reviews, and a link can't be guessed.</li>
+        <li>To count reviews, the service keeps a scrambled code of your network address that changes every day, never the
+        address itself.</li>
+        <li>The copilot makes mistakes. Check every answer against the page before you use it.</li>
+      </ul>
+      <h2>Why there are limits</h2>
+      <p>Reading a page costs about 5 cents in model calls. When the budget for the day or the month is used up, uploads
+      close until the next one starts, and this page says when. The sample review always works.</p>
+    </div>
+  </section>
+
+  <section class="view" data-view="review" hidden>
+    <div class="review-head">
+      <div>
+        <h1 id="rv-title">Review</h1>
+        <p id="rv-about"></p>
+      </div>
+      <nav class="tabs" aria-label="This review" id="rv-tabs"></nav>
+    </div>
+    <div id="rv-body"><p class="loading">Opening the review.</p></div>
+  </section>
+
+  <section class="view" data-view="accuracy" hidden>
+    <div class="read">
+      <h1>How accurate is it?</h1>
+      <p>Good enough to save an engineer the reading, not good enough to skip the review. On our two answer keys it
+      missed 3 to 5 requirements in every 100. Of the statuses it gave, about 1 in 10 needed changing on the first key
+      and about 1 in 5 on the second. That is why every item waits for an engineer's decision, and why it always shows
+      the page.</p>
+
+      <h2>Two answer keys</h2>
+      <div class="scroll"><table>
+        <thead><tr><th scope="col">What was measured</th><th scope="col">Lakeview, for tuning</th><th scope="col">Cedar Falls, held out</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Requirements found</th><td>96.6% of 232</td><td>95.0% of 140</td></tr>
+          <tr><th scope="row">Listed items that are in the answer key</th><td>70% of 319</td><td>16% of 820</td></tr>
+          <tr><th scope="row">Quotes that match the page</th><td>100%</td><td>100%</td></tr>
+          <tr><th scope="row">Citations that point to the right page</th><td>100%</td><td>100%</td></tr>
+          <tr><th scope="row">Right status for the ones found</th><td>89.3% of 224</td><td>79.7% of 133</td></tr>
+          <tr><th scope="row">Deadlines and required forms found</th><td>100%</td><td>100%</td></tr>
+        </tbody>
+      </table></div>
+      <p class="note">Cedar Falls ran exactly once, in November 2026, on the version of that day. The status step has
+      improved since on Lakeview, from 82.6% to 89.3%, but Cedar Falls stays untouched so it remains a fair test, and
+      its 79.7% is the newest held-out number there is.</p>
+
+      <h2>How the numbers are kept honest</h2>
+      <ul class="plain-list">
+        <li>Labels come from the packages' own generators, never from the model's answers.</li>
+        <li>Prompts, rules and thresholds change only against Lakeview. Every change to the pipeline is scored on it
+        again, and the build fails if recall drops at all or status accuracy drops by more than one point.</li>
+        <li>A requirement counts only when it cites a page, and its quote and numbers are found on that page.</li>
+      </ul>
+
+      <h2>What we don't know yet</h2>
+      <ul class="plain-list">
+        <li>Both answer keys are fictional packages by the same author, so real bids may be harder.</li>
+        <li>On real public bids we can check quotes, pages and dropped text, but not the statuses, because there is no
+        answer key for them.</li>
+        <li>The review on this site was never scored. It uses a different product folder from the scored runs, all of it
+        made up, and it judges each requirement once, where the Lakeview score takes the majority of three.</li>
+      </ul>
+
+      <h2>Where it is weakest</h2>
+      <p>It lists far more than a person would. On Cedar Falls it listed 820 items where the answer key has 140, and two
+      thirds of the extras came from three sections outside the company's scope that mention its equipment often. The rule
+      is to keep anything that might be a requirement, so a mistake costs an engineer time and not a missed line. That is
+      the first thing to improve.</p>
+    </div>
+  </section>
+
+  <section class="view" data-view="how" hidden>
+    <div class="read">
+      <h1>How it works</h1>
+      <p>Ten steps, in order. Each writes its result to a file, so any answer can be traced back to the page.</p>
+      <ol class="steps">
+        <li><b>Read</b> every PDF: text, tables, and scanned pages through OCR. Repeated headers and footers are removed.</li>
+        <li><b>Split</b> the package into its sections, in any of the section-numbering styles bids use.</li>
+        <li><b>Merge the addenda</b> so the newest text wins, and record every change.</li>
+        <li><b>Flag</b> each sentence that could be a requirement: "shall", "must", limits, numbers with units, table rows.</li>
+        <li><b>Extract</b> requirements from those sentences with a language model. Each flagged sentence ends as a
+        requirement or as "not a requirement" with a reason, so nothing disappears without a trace.</li>
+        <li><b>Check</b> every quote and every number against the page. Anything not found there is thrown out.</li>
+        <li><b>Find evidence</b> in the company's data with keyword and vector search together.</li>
+        <li><b>Judge</b> each requirement against that evidence. "Comply" needs a guaranteed value, never a typical one.</li>
+        <li><b>Review.</b> An engineer decides every item, with the page and the evidence beside it.</li>
+        <li><b>Draft</b> the matrix, the letter, the questions and the marked-up specifications from the decisions.</li>
+      </ol>
+      <h2>What it runs on</h2>
+      <p>Python and FastAPI on Azure Container Apps. Azure OpenAI does the extracting (gpt-5-mini) and the judging
+      (gpt-5.1), and Azure AI Search holds the reference product data. A real 151-page public bid cost $7.67 to run, most
+      of it the judging. Running the same bid again costs nothing, because every answer is cached.</p>
+      <h2>About this site</h2>
+      <p>The sample is a finished review, exported as files. Opening it runs no model, and your decisions stay in your
+      browser.</p>
+      <p>Your own bid goes to two small services on Azure. A gateway counts the uploads and shows the finished reviews. It
+      has no model keys and never opens a PDF. The engine behind it reads, judges and drafts, and only the gateway can
+      reach it. Both sleep when nobody uses them, which is why the first upload of the day takes a minute longer.</p>
+      <p>Lakeview and Larkmere Process Equipment are fictional.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>Lakeview, Cedar Falls and Larkmere Process Equipment are fictional. © 2026 Hemanth Rayudu. All rights reserved.</p>
+</footer>
+
+<dialog id="keys" class="keys" aria-labelledby="keys-title">
+  <h2 id="keys-title">Keyboard</h2>
+  <dl>
+    <div><dt><kbd>J</kbd></dt><dd>Next requirement (<kbd>↓</kbd> in the list)</dd></div>
+    <div><dt><kbd>K</kbd></dt><dd>Previous requirement (<kbd>↑</kbd> in the list)</dd></div>
+    <div><dt><kbd>1</kbd> to <kbd>5</kbd></dt><dd>Record your decision</dd></div>
+    <div><dt><kbd>/</kbd></dt><dd>Search</dd></div>
+    <div><dt><kbd>?</kbd></dt><dd>This list</dd></div>
+  </dl>
+  <form method="dialog"><button class="button">Close</button></form>
+</dialog>
+<script src="app.js" type="module"></script>
+</body>
+</html>

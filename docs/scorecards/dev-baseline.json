@@ -1,0 +1,8 @@
+{
+  "requirement_recall": 0.9655,
+  "mandatory_recall": 0.9638,
+  "status_accuracy_matched": 0.8929,
+  "run_id": "20261115T020551Z",
+  "set_on": "2026-11-14",
+  "reason": "owner 2026-11-15: judge on gpt-5.1 (judge_v9); accuracy runs vote 3, plain majority; real packages vote 1"
+}
