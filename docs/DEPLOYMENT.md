@@ -29,7 +29,7 @@ flowchart LR
 | One visitor, each day | 2 reviews, 10 uploads in all, 10 requests for drafts, 100 MB of reviews opened, 150 MB of downloads | So one person can't use up the day |
 | Everyone, each day | 60 reviews, 300 uploads in all, 200 requests for drafts, 2 GB of reviews opened, 2 GB of downloads | Each one wakes the engine |
 | Waiting | 1 review runs and 2 wait | More would wait longer than the page promises |
-| Money | $3 a review, $10 a day, $20 a month | Checked before a review starts, with an estimate for it |
+| Money | $3 a review, $3 a day, $20 a month | Checked before a review starts, with an estimate for it |
 | Kept | 7 days, then deleted | The visitor sees the date on the page |
 
 The numbers are in [`public/limits.py`](../spec_review/public/limits.py). An environment variable changes one, for

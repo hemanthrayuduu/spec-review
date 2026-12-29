@@ -54,7 +54,7 @@ ENGINE, GATEWAY = "ca-specreview-engine", "ca-specreview-gateway"
 SITE = os.environ.get("SITE_URL", "https://spec-review-copilot.netlify.app")
 QUERY_KEY = "specreview-public"  # the name of the Search key that can only ask
 PACK = "data/packs/larkmere"
-CAPS = {"SPEND_CAP_RUN_USD": "3", "SPEND_CAP_DAILY_USD": "10", "SPEND_CAP_MONTHLY_USD": "20"}  # owner, 2026-12-24
+CAPS = {"SPEND_CAP_RUN_USD": "3", "SPEND_CAP_DAILY_USD": "3", "SPEND_CAP_MONTHLY_USD": "20"}  # owner, 2026-12-24; $3 a day since 2026-12-29
 NEEDED = ("AZURE_OPENAI_ENDPOINT", "AZURE_OPENAI_KEY", "AZURE_OPENAI_CHAT_DEPLOYMENT", "AZURE_OPENAI_EMBED_DEPLOYMENT",
           "AZURE_SEARCH_ENDPOINT", "AZURE_SEARCH_KEY", "AZURE_DOCINTEL_ENDPOINT", "AZURE_DOCINTEL_KEY")
 # No mfsymlinks: without it no link can exist on the share, so none can lead out of a review.

@@ -156,7 +156,7 @@ def test_the_engine_is_internal_and_its_keys_are_secrets(azure: FakeAzure) -> No
 def test_the_engine_accepts_what_it_gets_and_keeps_the_owners_caps(azure: FakeAzure) -> None:
     dp.main([])
     env = settings_of(azure.puts[dp.ENGINE])
-    assert (env["SPEND_CAP_RUN_USD"], env["SPEND_CAP_DAILY_USD"], env["SPEND_CAP_MONTHLY_USD"]) == ("3", "10", "20")  # not .env's
+    assert (env["SPEND_CAP_RUN_USD"], env["SPEND_CAP_DAILY_USD"], env["SPEND_CAP_MONTHLY_USD"]) == ("3", "3", "20")  # not .env's
     assert env["KNOWLEDGE_DIR"] == "/app/data/packs/larkmere" and env["ENGINE_DIR"] == "/engine"
     local = {k.lower(): v for k, v in env.items()} | {"knowledge_dir": REPO_ROOT / "data" / "packs" / "larkmere"}
     settings = Settings(_env_file=None, **local)  # type: ignore[call-arg, arg-type]
