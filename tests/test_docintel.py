@@ -1,11 +1,14 @@
 import json
+import os
 from pathlib import Path
 from typing import Any
 
 import httpx
+import pymupdf
 import pytest
 
 from spec_review.config import Settings
+from spec_review.ingest import ingest_package
 from spec_review.ingest.azure_docintel import DocIntelClient, DocIntelError, docintel_from_settings
 from spec_review.llm.client import LLMConfigError
 
@@ -159,7 +162,6 @@ def test_a_scanned_page_is_paid_for_once(tmp_path: Path) -> None:
     """2026-12-25: the cache never hit. Each time a scanned page was cut out of its file it got a new file id, so its bytes
     were new and the service read it again."""
     from pdf_fixtures import make_scanned_pdf
-    from spec_review.ingest import ingest_package
     (tmp_path / "pkg").mkdir()
     make_scanned_pdf(tmp_path / "pkg" / "scan.pdf", "Total Phosphorus 0.1 mg/L")
     seen: list[httpx.Request] = []
@@ -168,3 +170,55 @@ def test_a_scanned_page_is_paid_for_once(tmp_path: Path) -> None:
         read = ingest_package(tmp_path / "pkg", tessdata=None, cache_dir=None, docintel=di)
         assert read.pages[0].status == "ocr" and "Total Phosphorus" in read.blocks[0].text
     assert [r.method for r in seen] == ["POST", "GET"]
+
+
+class Desk:
+    """The service, which says where a line is on the page as displayed."""
+
+    def __init__(self, *lines: tuple[str, tuple[float, float, float, float]]) -> None:
+        self.lines, self.pages = list(lines), []
+
+    def read_page(self, pdf_bytes: bytes) -> list[tuple[str, Any]]:
+        self.pages.append(pdf_bytes)
+        return self.lines
+
+
+def _scan(folder: Path, *, noise: bool = False, rotation: int = 0) -> None:
+    """One page that is only a picture: gray, or colour noise that nothing compresses."""
+    folder.mkdir()
+    side = 1300 if noise else 50
+    picture = pymupdf.Pixmap(pymupdf.csRGB, side, side, os.urandom(3 * side * side) if noise else bytes(3 * side * side), False)
+    with pymupdf.open() as doc:
+        page = doc.new_page(width=612, height=792)
+        page.insert_image(page.rect, pixmap=picture)
+        page.set_rotation(rotation)
+        doc.save(folder / "scan.pdf")
+
+
+def test_a_scan_too_big_for_the_service_is_sent_as_a_smaller_picture(tmp_path: Path) -> None:
+    """Live check, 2026-12-26: the free tier takes 4 MB a file, a phone scan can have more, and nobody read such a page."""
+    _scan(tmp_path / "pkg", noise=True)
+    assert (tmp_path / "pkg" / "scan.pdf").stat().st_size > 5_000_000
+    desk = Desk(("Total Phosphorus 0.1 mg/L", (72.0, 144.0, 288.0, 162.0)))
+    read = ingest_package(tmp_path / "pkg", tessdata=None, cache_dir=None, docintel=desk)
+    assert read.pages[0].status == "ocr" and read.blocks[0].bbox == (72.0, 144.0, 288.0, 162.0)
+    [sent] = desk.pages
+    assert len(sent) <= 4_000_000
+    with pymupdf.open(stream=sent, filetype="pdf") as doc:
+        assert len(doc) == 1 and tuple(doc[0].rect) == (0, 0, 612, 792)  # the same size, so the lines are where it says
+        assert len(set(doc[0].get_pixmap(dpi=30).samples)) > 10  # and the picture is on it
+
+
+@pytest.mark.parametrize("rotation", [0, 90, 180, 270])
+def test_a_line_of_a_rotated_scan_is_where_the_page_shows_it(tmp_path: Path, rotation: int) -> None:
+    """2026-12-26, three real calls: the service gives positions as displayed, and everything that draws on a page expects
+    them as stored. The red box of a page scanned sideways was in the wrong place."""
+    _scan(tmp_path / "pkg", rotation=rotation)
+    shown = [("A. Screen openings shall not exceed 6 mm and the screen", (72.0, 100.0, 360.0, 112.0)),
+             ("shall be built of stainless steel.", (72.0, 114.0, 250.0, 126.0)),
+             ("B. The warranty shall be 5 years.", (72.0, 150.0, 260.0, 162.0))]
+    read = ingest_package(tmp_path / "pkg", tessdata=None, cache_dir=None, docintel=Desk(*shown))
+    assert [b.text for b in read.blocks] == [f"{shown[0][0]} {shown[1][0]}", shown[2][0]]  # joined as on an upright page
+    with pymupdf.open(tmp_path / "pkg" / "scan.pdf") as doc:
+        back = [tuple(round(v, 1) for v in pymupdf.Rect(b.bbox) * doc[0].rotation_matrix) for b in read.blocks]
+    assert back == [(72.0, 100.0, 360.0, 126.0), (72.0, 150.0, 260.0, 162.0)]

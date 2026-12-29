@@ -7,6 +7,7 @@ import pytest
 from pydantic import BaseModel
 
 from spec_review.config import Settings
+from spec_review.llm import azure
 from spec_review.llm.azure import AzureOpenAIProvider
 from spec_review.llm.check import check_chat
 from spec_review.llm.client import LLMClient, LLMConfigError, LLMResponseError
@@ -145,3 +146,22 @@ def test_reply_cap_comes_from_settings() -> None:  # 2026-11-15: Azure counts th
         "judge_v9", "ping", Answer.model_json_schema())
     fake_azure(h).complete("extract_v2", "ping", Answer.model_json_schema())
     assert [json.loads(r.content)["max_completion_tokens"] for r in seen] == [4000, 16000]
+
+
+@pytest.mark.parametrize(("took", "retries", "extra"), [(299.0, 1, 0), (310.0, 1, 1), (1900.0, 6, 6), (400.0, 0, 0)])
+def test_a_try_that_timed_out_before_the_answer_is_counted(monkeypatch: pytest.MonkeyPatch, took: float, retries: int, extra: int) -> None:
+    """Security review, 2026-12-25: such a try may be finished and billed. Six of them could cost $0.96, and the log said $0.0001."""
+    seen: list[int] = []
+
+    def slow(request: httpx2.Request) -> httpx2.Response:
+        seen.append(1)
+        if len(seen) <= retries:
+            raise httpx2.ReadTimeout("slow", request=request)
+        return httpx2.Response(200, json=completion('{"answer":"x"}'))
+
+    provider = fake_azure(slow)
+    provider._client._calculate_retry_timeout = lambda *a, **k: 0  # type: ignore[method-assign]
+    clock = iter([1000.0, 1000.0 + took])
+    monkeypatch.setattr(azure, "monotonic", lambda: next(clock))
+    reply = provider.complete("judge", "p" * 400, Answer.model_json_schema())
+    assert (reply.input_tokens, reply.output_tokens) == (11 + extra * 100, 7 + extra * provider.max_completion_tokens)

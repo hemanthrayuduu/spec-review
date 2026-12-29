@@ -251,11 +251,13 @@ def write_review(view: RunView, info: ReviewInfo, target: Path, *, run_dir: Path
         counts = Counter(i.final_status or "not_matched" for i in view.items)
         open_candidates = [{"doc": c.doc_id, "page": c.page, "path": c.paragraph_path, "text": c.text, "reason": c.reason}
                            for c in view.open_candidates]
+        dismissed = [{"doc": d.doc_id, "page": d.page, "path": d.paragraph_path, "text": d.text, "reason": d.reason}
+                     for d in view.dismissed_shall]
         (tmp / "review.json").write_text(json.dumps({
             "slug": info.slug, "title": info.title, "kind": info.kind, "about": info.about, "source_url": info.source_url,
             "company": view.info.company, "models": _models(run_dir) if run_dir is not None else {},
             "run_date": view.info.created.date().isoformat(), "total": len(view.items), "counts": dict(counts),
-            "gaps": gaps(view) + _no_picture(undrawn), "open_candidates": open_candidates, "brief": brief, "pages": pages,
+            "gaps": gaps(view) + _no_picture(undrawn), "open_candidates": open_candidates, "dismissed": dismissed, "brief": brief, "pages": pages,
             "items": [item_row(i, boxes.get(i.req.req_id)) for i in view.items],
             "outputs": [{"file": f"outputs/{f}", "bytes": (tmp / "outputs" / f).stat().st_size} for f in result.files
                         if (tmp / "outputs" / f).is_file()],

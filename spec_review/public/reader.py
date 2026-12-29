@@ -18,13 +18,12 @@ from spec_review.api.spend import run_limit
 from spec_review.config import Settings
 from spec_review.ingest import ingest_package
 from spec_review.ingest.azure_docintel import DocIntelError, PageReader, docintel_from_settings
-from spec_review.ingest.pdf_local import find_tessdata
+from spec_review.ingest.pdf_local import MOST_PAGE_BYTES, find_tessdata
 from spec_review.models import BBox, IngestResult
 from spec_review.pipeline import run_package
 from spec_review.public.work import READING, run_work
 from spec_review.runs import RunWriter
 
-MOST_PAGE_BYTES = 4_000_000  # the free tier of Document Intelligence takes no larger file
 OCR_SECONDS = 300.0  # for the scanned pages of one package together. A page takes a few seconds
 log = logging.getLogger("spec_review.public")
 

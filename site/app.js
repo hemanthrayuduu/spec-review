@@ -337,7 +337,10 @@ function brief(data) {
     h("section", {}, h("h2", {}, `The ${plural(b.sections.length, "section")} that matter`), sectionList(b.sections)),
     b.left_out?.length ? h("section", {}, h("h2", {}, "Sections it left out"),
       h("p", {}, "They have nothing to do with this company's equipment, so they were not read for requirements."), sectionList(b.left_out)) : null,
-    data.open_candidates.length ? h("section", {}, h("h2", {}, "Sentences it could not settle"), h("ul", {}, data.open_candidates.map((c) => h("li", {}, c.text || c.reason)))) : null);
+    data.open_candidates.length ? h("section", {}, h("h2", {}, "Sentences it could not settle"), h("ul", {}, data.open_candidates.map((c) => h("li", {}, c.text || c.reason)))) : null,
+    data.dismissed?.length ? h("section", {}, h("h2", {}, "Sentences it set aside"),
+      h("p", {}, "They say shall or must, but the copilot didn't read them as requirements. Check that you agree."),
+      h("ul", {}, data.dismissed.map((d) => h("li", {}, d.text, cite(d), d.reason && ` ${d.reason}`)))) : null);
 }
 
 const sectionList = (sections) => h("ul", {}, sections.map((s) => h("li", {}, `${s.number ? `${s.number} ` : ""}${s.title}`,

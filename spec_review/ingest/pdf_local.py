@@ -8,7 +8,8 @@ from typing import TYPE_CHECKING, Any
 
 import pymupdf
 
-from spec_review.models import BBox, BlockOrigin, PageInfo, PageStatus
+from spec_review.models import BBox, Block, BlockOrigin, PageInfo, PageStatus
+from spec_review.render import dpi_within_budget
 
 if TYPE_CHECKING:
     from spec_review.ingest.azure_docintel import PageReader
@@ -17,6 +18,8 @@ MIN_TEXT_CHARS = 50  # fewer characters than this on a page with images means "s
 SCAN_COVERAGE = 0.8  # an image covering this share of the page is a scan, even with a typed stamp on it
 STAMP_CHARS = 300  # most text a stamped scan carries (headers, received stamps)
 OCR_DPI = 300
+MOST_PAGE_BYTES = 4_000_000  # the free tier of Document Intelligence takes no larger file
+SMALLER_DPI, SMALLER_PIXELS = 200, 6_000_000  # of a page over that. Even one of pure noise has 3.4 MB then
 # Expand ligatures ("ﬂ" → "fl") so text matches what people type and what the quote check compares.
 TEXT_FLAGS = pymupdf.TEXTFLAGS_DICT & ~pymupdf.TEXT_PRESERVE_LIGATURES & ~pymupdf.TEXT_PRESERVE_IMAGES
 logger = logging.getLogger("spec_review.ingest")
@@ -87,13 +90,38 @@ def _open(path: Path) -> pymupdf.Document:
     return doc
 
 
+def _as_picture(pg: pymupdf.Page) -> bytes:
+    """The page as a PDF of the same size that holds only a gray picture of it."""
+    dpi = dpi_within_budget(pg.rect.width, pg.rect.height, SMALLER_DPI, SMALLER_PIXELS)
+    picture = pg.get_pixmap(dpi=dpi, colorspace=pymupdf.csGRAY).tobytes("jpeg", jpg_quality=80)
+    with pymupdf.open() as one:
+        page = one.new_page(width=pg.rect.width, height=pg.rect.height)
+        page.insert_image(page.rect, stream=picture)
+        return bytes(one.tobytes(no_new_id=True))
+
+
 def _docintel_lines(doc: pymupdf.Document, pg: pymupdf.Page, doc_id: str, n: int,
                     docintel: "PageReader") -> list[RawLine]:
+    """The lines where the service says they are, which is on the page as displayed. as_stored turns them back, after the
+    lines were joined: that needs lines that run from left to right."""
     with pymupdf.open() as one:  # one page per request
         one.insert_pdf(doc, from_page=pg.number, to_page=pg.number)
         data = one.tobytes(no_new_id=True)  # the same page gives the same bytes, so its text is found in the cache
+    if len(data) > MOST_PAGE_BYTES:  # a phone scan, or a picture that nobody compressed
+        data = _as_picture(pg)
     return [RawLine(doc_id, n, bbox, text, round((bbox[3] - bbox[1]) * 0.8, 1), False, "ocr")
             for text, bbox in docintel.read_page(data) if text.strip()]
+
+
+def as_stored(path: Path, blocks: list[Block]) -> list[Block]:
+    """The blocks Document Intelligence read, with their place on the page as it is stored, like every other block. The two
+    differ on a page that is stored sideways."""
+    if not any(b.origin == "ocr" for b in blocks):
+        return blocks
+    with _open(path) as doc:
+        turn = {n: doc[n - 1].derotation_matrix for n in {b.page for b in blocks if b.origin == "ocr"} if doc[n - 1].rotation}
+    return [b.model_copy(update={"bbox": tuple(round(v, 2) for v in pymupdf.Rect(b.bbox) * turn[b.page])})
+            if b.origin == "ocr" and b.page in turn else b for b in blocks]
 
 
 def read_pdf(path: Path, doc_id: str, *, tessdata: Path | None, docintel: "PageReader | None" = None

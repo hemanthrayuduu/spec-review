@@ -20,8 +20,9 @@ KNOWN = {"1b-1": "045acd2007f5689941be7c9b9220db9ed7de0ac92804cffb997323146c733a
          # Intelligence's page cache became a setting, a used-up quota is asked once and not for every page, a scanned page
          # is found in that cache, each page is let go of after it was searched for tables, and one with far more lines than
          # any real drawing is not searched. On the 571 pages with ruled lines in 37 real documents, both readers gave the
-         # same 8,210 rows.
-         "1b-2": "b762d3b5ee776db5bae9ec022a29cf7f642d2f9f6500e5b362383f5f98203ce0"}
+         # same 8,210 rows. Since 2026-12-29 a scanned page over 4 MB is sent as a smaller picture (it could not be read before,
+         # and a file with an unread page is not cached), and the lines of a sideways scan are turned after the cache.
+         "1b-2": "f4e60598a76980f04d14bfd22338a36709536acc06c2c278e398e179cf4e2ee0"}
 
 
 def reader_digest() -> str:

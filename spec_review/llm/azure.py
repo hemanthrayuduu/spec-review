@@ -1,6 +1,7 @@
 """Azure OpenAI chat provider on the v1 endpoint, with strict structured outputs (design 7.4)."""
 
 import re
+from time import monotonic
 from typing import Any
 
 import httpx2
@@ -48,6 +49,7 @@ class AzureOpenAIProvider:
 
     def complete(self, prompt_id: str, prompt: str, json_schema: dict[str, Any]) -> ProviderResponse:
         extra: dict[str, Any] = {"reasoning_effort": self.reasoning_effort} if self.reasoning_effort else {}
+        started = monotonic()
         try:
             raw = self._client.chat.completions.with_raw_response.create(
                 model=self.deployment,
@@ -65,7 +67,10 @@ class AzureOpenAIProvider:
         self.last_rate_limit = {h: raw.headers[h] for h in RATE_LIMIT_HEADERS if h in raw.headers}
         resp = raw.parse()
         choice = resp.choices[0]
-        billed = (resp.usage.prompt_tokens, resp.usage.completion_tokens) if resp.usage else (0, 0)
+        # A try that timed out before this answer may be finished and billed too, so it counts at the most it can cost.
+        late = min(raw.retries_taken, int((monotonic() - started) // CHAT_TIMEOUT))
+        used = (resp.usage.prompt_tokens, resp.usage.completion_tokens) if resp.usage else (0, 0)
+        billed = (used[0] + late * len(prompt) // 4, used[1] + late * self.max_completion_tokens)
         if choice.message.refusal:
             raise LLMResponseError(prompt_id, choice.message.refusal, "the model refused", billed=billed)
         if not choice.message.content:

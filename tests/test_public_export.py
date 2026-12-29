@@ -164,6 +164,16 @@ def test_sentences_nobody_settled_are_counted(tmp_path: Path, found: bool) -> No
     assert ("No requirement was found" in text) == (not found)
 
 
+def test_a_dismissed_sentence_that_says_shall_is_shown_with_the_reason(tmp_path: Path) -> None:
+    """Security review, 2026-12-25: text in a bid can talk the model into dismissing a requirement. The visitor saw nothing of
+    it (CLAUDE.md rule 9)."""
+    run = demo_run(tmp_path)
+    add_open(run)
+    data = json.loads((write_review(load_run(run, {}), INFO, tmp_path / "out", run_dir=run) / "review.json").read_text())
+    assert data["dismissed"] == [{"doc": "specs", "page": 2, "path": "2.01.D", "text": "Spare parts shall be stocked on site.",
+                                  "reason": "general note"}]
+
+
 def test_the_review_carries_its_gaps_and_the_sections_it_left_out(tmp_path: Path) -> None:
     run = demo_run(tmp_path)
     segment = json.loads((run / "addenda.json").read_text())

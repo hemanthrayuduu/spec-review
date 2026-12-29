@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 import pymupdf
 
 from spec_review.ingest.normalize import build_blocks
-from spec_review.ingest.pdf_local import RawLine, UnreadablePdf, read_pdf
+from spec_review.ingest.pdf_local import RawLine, UnreadablePdf, as_stored, read_pdf
 from spec_review.ingest.tables import TableExtraction, extract_tables, has_ruled_lines
 from spec_review.models import BBox, Block, DocumentInfo, IngestResult, PageInfo, SkippedFile
 
@@ -71,7 +71,8 @@ def ingest_package(package_dir: Path, *, tessdata: Path | None, cache_dir: Path 
         norm = build_blocks(doc.lines, doc.sizes, _covered_regions(doc))
         result.pages.extend(p.model_copy(update={"label": norm.labels.get(p.page)}) for p in doc.pages)
         result.removed_lines += norm.removed_lines
-        result.blocks.extend(_merge_rows(norm.blocks, doc.tables.rows))
+        blocks = as_stored(path, norm.blocks) if docintel is not None else norm.blocks
+        result.blocks.extend(_merge_rows(blocks, doc.tables.rows))
     return result
 
 
