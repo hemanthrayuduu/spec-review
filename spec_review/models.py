@@ -284,6 +284,12 @@ class BriefSection(ContractModel):
         return self
 
 
+class PartlyReadSection(BriefSection):
+    """A section about something else, read only in the paragraphs that name the company's equipment."""
+    sentences_read: Count
+    sentences_left: Count
+
+
 class BriefItem(ContractModel):
     text: NonBlankStr
     doc_id: NonBlankStr
@@ -299,7 +305,8 @@ class RedFlag(BriefItem):
 
 class Brief(ContractModel):
     package_id: NonBlankStr
-    relevant_sections: list[BriefSection] = []
+    relevant_sections: list[BriefSection] = []  # read in full
+    partly_read: list[PartlyReadSection] = []
     key_requirements: list[BriefItem] = []
     deadlines: list[BriefItem] = []
     required_forms: list[BriefItem] = []
@@ -365,10 +372,17 @@ class SectionDecision(ContractModel):
     number: str | None
     title: str
     keep: bool
+    mentions_only: bool = False  # kept, but about something else: read only where it names the company's equipment
     product_lines: list[str] = []
     permit: bool = False
     reasons: Annotated[list[NonBlankStr], Field(min_length=1)]  # every keep or drop is explained
     method: DecisionMethod
+
+    @model_validator(mode="after")
+    def _only_a_kept_section_is_read_in_part(self) -> Self:
+        if self.mentions_only and not self.keep:
+            raise ValueError("mentions_only needs keep")
+        return self
 
 
 class SegmentResult(ContractModel):
@@ -395,7 +409,8 @@ class CoverageReport(ContractModel):
     blocks_unassigned: Count
     removed_header_footer_lines: Count
     sections_total: Count
-    sections_kept: Count
+    sections_kept: Count  # read in full
+    sections_partly_read: Count = 0  # about something else: read only where they name the company's equipment
     pages_in_kept_sections: Count
     unparsed_addendum_items: Count
     unresolved_xrefs: Count

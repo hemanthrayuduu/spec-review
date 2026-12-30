@@ -1,6 +1,7 @@
 # Public data sources for the prototype.
-# role: dev, test, demo, stretch, context, knowledge, reference
+# role: dev, test, demo, check, stretch, context, knowledge, reference
 # demo: real public packages with no labels, for showing the tool (owner decision 2026-11-01).
+# check: real packages scored once (docs/scorecards/real-checks.json) and never used to build (owner decision 2026-12-29).
 # The test set is synthetic (scripts/make_cedar_falls.py), so no downloaded source is role test.
 # kind: file (direct download) or landing_page (download attachments by hand)
 # Raw files are never committed. Respect each owner's terms; use for testing only.
@@ -32,10 +33,28 @@ sources:
     notes: Public domain federal guide specs. Download the Division 46 ZIP from this page (direct link https://legacy.wbdg.org/FFC/DOD/UFGS/UFGS%20DIVISION%2046.zip) and unzip it into its folder.
 
   manor_wwtp_phase2:
-    role: demo
+    role: check
     kind: file
     url: https://www.manortx.gov/DocumentCenter/View/2830/16474_Final_Specs---3-6-2026
-    notes: Full wastewater plant spec book, Manor TX (March 2026). Needle in a haystack test.
+    notes: >-
+      Full wastewater plant spec book, Manor TX (March 2026). Needle in a haystack test. Checked once on 2026-12-29; a
+      development book since then (owner decision).
+
+  san_luis_headworks_rfp:
+    role: check
+    kind: file
+    url: https://public.destinyhosted.com/sanludocs/2025/CC/20250226_1812/5350_2024-1%7E1.PDF
+    notes: >-
+      Headworks equipment request, San Luis AZ (2024). Hydro-Dyne answered it with 20 numbered comments, which are the
+      answer key, not a source to index: https://public.destinyhosted.com/sanludocs/2025/CC/20250226_1812/5350_Hydro-Dyne_-_Bid_Proposal.pdf
+
+  san_luis_mbr_rfp:
+    role: check
+    kind: file
+    url: https://public.destinyhosted.com/sanludocs/2025/CC/20250122_1933/5352_SANLUI%7E1.PDF
+    notes: >-
+      Membrane bioreactor request, San Luis AZ (2024). Kubota answered it with 2 exceptions, which are the answer key, not
+      a source to index: https://public.destinyhosted.com/sanludocs/2025/CC/20250122_1933/5352_Kubota_San_Luis_WWTP_Proposal_2024.pdf
 
   sandy_membrane_rfp:
     role: demo
@@ -68,10 +87,16 @@ sources:
     notes: Microfiltration equipment procurement, older format
 
   wheeling_bid_book:
-    role: stretch
+    role: dev
     kind: file
     url: https://bids.verdantas.com/bid_documents/0000034141/Bid%20Book%20-%200000034141.pdf
-    notes: Water plant solids handling bid set with Division 46 sections (Oct 2026)
+    notes: Water plant solids handling bid set with Division 46 sections (Oct 2026). One of the real books the reading rule was built on.
+
+  tulsa_haikey_creek_specs:
+    role: dev
+    kind: file
+    url: https://cityoftulsa.org/media/30876/rmua-es-2020-11-100pct_specs_volume_iv.pdf
+    notes: Wastewater plant spec book, volume IV, Haikey Creek, Tulsa OK (2020). One of the real books the reading rule was built on.
 
   lake_champlain_study:
     role: context

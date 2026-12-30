@@ -188,6 +188,12 @@ def show_run_warnings(health: Mapping[str, Any]) -> None:
         st.warning(f"{why} Reason: {notes}")
 
 
+def partly_read(health: Mapping[str, Any]) -> str:
+    """"2 sections about something else were read only in part", or "" when every kept section was read in full."""
+    n = (health["coverage"] or {}).get("sections_partly_read", 0)
+    return f"{n} section{'' if n == 1 else 's'} about something else {'was' if n == 1 else 'were'} read only in part" if n else ""
+
+
 def show_coverage(health: Mapping[str, Any]) -> None:
     """Files that were not read, pages that need OCR, and records the checks rejected while a sibling passed."""
     cov = health["coverage"]
@@ -202,7 +208,8 @@ def show_coverage(health: Mapping[str, Any]) -> None:
         if cov["needs_ocr_pages"]:
             st.warning("Pages with no readable text (they need OCR): " + md(", ".join(cov["needs_ocr_pages"])))
         if not cov["skipped_files"] and not cov["needs_ocr_pages"]:
-            st.caption("Every file and page was read.")
+            part = partly_read(health)
+            st.caption(f"Every file and page was opened, but {part}." if part else "Every file and page was read.")
     rejects = health["partial_rejects"]
     if rejects:
         st.warning(f"{len(rejects)} sentence(s) are requirements, but part of what the model read from them failed a "

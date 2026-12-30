@@ -1,9 +1,11 @@
 """The triage brief (spec 8.10, design 7.2 "Brief"), built by rules so every line cites a real block."""
 
 import re
+from collections import Counter
 from collections.abc import Iterator
 
 from spec_review.extract.candidates import extraction_sections, section_sentences
+from spec_review.extract.mentions import OUTSIDE_REASON
 from spec_review.extract.text import strip_marker
 from spec_review.models import (
     Block,
@@ -13,6 +15,7 @@ from spec_review.models import (
     CandidateResult,
     ExtractResult,
     FilterResult,
+    PartlyReadSection,
     PermitResult,
     RedFlag,
     RedFlagType,
@@ -164,11 +167,21 @@ def build_brief(package_id: str, segment: SegmentResult, filt: FilterResult, can
                 extract: ExtractResult, permits: PermitResult) -> Brief:
     """Deadlines and red flags come from every current sentence of the kept sections, not only the candidates."""
     decisions = {d.section_id: d for d in filt.decisions}
-    sections = [BriefSection(number=s.number, title=s.title, doc_id=s.doc_id, page_start=s.page_start,
-                             page_end=s.page_end,
-                             product_line=(decisions[s.section_id].product_lines or [None])[0])
-                for s in _kept_sections(segment, filt)]
-    return Brief(package_id=package_id, relevant_sections=sections,
+    outside = {d.candidate_id for d in extract.dispositions if d.reason == OUTSIDE_REASON}
+    total = Counter(c.section_id for c in candidates.candidates)
+    left = Counter(c.section_id for c in candidates.candidates if c.candidate_id in outside)
+    whole: list[BriefSection] = []
+    partly: list[PartlyReadSection] = []
+    for s in _kept_sections(segment, filt):
+        d = decisions[s.section_id]
+        row = BriefSection(number=s.number, title=s.title, doc_id=s.doc_id, page_start=s.page_start,
+                           page_end=s.page_end, product_line=(d.product_lines or [None])[0])
+        if d.mentions_only:
+            n = left[s.section_id]
+            partly.append(PartlyReadSection(**row.model_dump(), sentences_read=total[s.section_id] - n, sentences_left=n))
+        else:
+            whole.append(row)
+    return Brief(package_id=package_id, relevant_sections=whole, partly_read=partly,
                  key_requirements=key_requirements(extract.requirements), deadlines=_deadlines(segment, filt),
                  required_forms=_forms(segment, filt), red_flags=_red_flags(segment, filt),
                  permit_limits=permits.limits, permit_unread=_permit_unread(permits), addenda_changes=_addenda(segment))

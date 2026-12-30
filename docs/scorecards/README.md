@@ -7,6 +7,7 @@ The dev and test scorecards, kept as they came out. The test run used the frozen
 | `dev-lakeview.json` | Dev set: synthetic Lakeview, the latest `eval dev`. It is run again after every change to the pipeline, and stamped with the digest of the code it was measured on. |
 | `dev-baseline.json` | The dev baseline the no-regression check holds every real run to (`tests/test_no_regression.py`) |
 | `tuning-2026-11.md` | Every tuning experiment since the test run, with what each one cost and whether it helped |
+| `filter-real-books.json` | How much of four development books reaches the model, measured by `scripts/check_filter.py` (reading and filtering only, no accuracy) |
 | `test-cedar-falls.json` | Held-out test set: synthetic Cedar Falls, the single test run `20261102T022817Z` on 2026-11-02 |
 
 **Read the test score with this in mind:**
@@ -90,3 +91,51 @@ The owner's comply rule (design 2026-11-14, section 6.1): a draft says "comply" 
 ## 2026-11-15: a stronger judge, and the baseline since then
 
 The judge moved to gpt-5.1 with `judge_v9`. On Lakeview, status accuracy went from 0.8259 to **0.8929** with three votes per requirement (0.8839 with one, which is what the app uses). That is the dev baseline every later change is held to. The held-out test was not run again, so its 0.797 still describes the earlier setup. [The tuning log](tuning-2026-11.md) has every round.
+
+## 2026-12-29: reading less of what is not ours
+
+The first finding of the test run was that sections about something else are read in full when they mention the equipment, or by default when they sit in a process division. Real plant books show the same, mostly through the default. Since this change such a section is read only in the paragraphs that name the company's equipment ([spec section 8.5](../PROJECT_SPEC.md)). It was built on the development books below, never on Cedar Falls.
+
+| Book | Sections | Read in full | Read in part | Not read | Sentences to the model before | After |
+|---|---|---|---|---|---|---|
+| Tulsa Haikey Creek, 559 pages, real | 40 | 4 | 36 | 0 | 10,623 | 792 |
+| Wheeling, 341 pages, real | 49 | 30 | 5 | 14 | 4,196 | 3,034 |
+| Mountain Regional, 577 pages, real, one membrane purchase | 56 | 54 | 0 | 2 | 11,370 | 11,370 |
+| Lakeview, 154 pages, the scored practice bid | 19 | 16 | 0 | 3 | 349 | 349 |
+
+- **These are amounts read, not accuracy.** The real books have no labels. Every Lakeview metric is the same as before.
+- **What was skipped was read by hand (by Claude, not by an engineer):** 40 random skipped sentences from Tulsa and 40 from Wheeling. None was one a supplier of our equipment has to answer.
+- **A second look, at the 59 skipped sentences that speak of "all equipment",** found one that covers the whole plant: Tulsa 40 90 00, 2.06.A, a label with a tag number on every device. It is still skipped, and the brief names that section as read in part.
+- **One gap was closed because of this reading:** a section whose title says it is general to all equipment ("Equipment General Provisions") is now read in full. None of the four books has one.
+- **An independent code review then found seven gaps, all closed before any real check ran.** Four could have hidden a requirement: a section mostly about our equipment under an unfamiliar name, a title that runs over two lines, a paragraph that names our equipment only by its section number, and a heading or lead-in that names it above the list. One would have put a false promise in the bid letter: it accepted "all other requirements" of sections nobody had read. The letter now lists those sections as not covered.
+- **The check's "no problems" is not independent evidence.** `scripts/check_filter.py` finds our sections with the same functions as the rule itself. It catches a section of ours that is not read in full, not a section the rule fails to recognize as ours.
+- **What still lists too much:** inside the sections that are ours, the tool splits and keeps descriptive sentences (Lakeview precision 0.70), and Wheeling's bidding terms are 2,157 of its 3,034 sentences.
+
+## 2026-12-30: the first check on real bids
+
+The City of San Luis, Arizona published two purchase requests and the manufacturers' written exceptions to them. A clause a manufacturer objected to or commented on is a clause the tool has to list, so the answer key comes from the manufacturers and not from us. The key ([san_luis.json](../../data/golden/real/san_luis.json), 14 clauses) was fixed before the run. Each request ran once, on the pipeline at the tag `real-check-freeze`. The raw result is in [real-checks.json](real-checks.json).
+
+| Request | Pages | Clauses in the key | Listed | Items listed in all | Cost |
+|---|---|---|---|---|---|
+| Headworks (screens and grit) | 24 | 12 | 11 | 411 | $1.93 |
+| Membranes | 32 | 2 | 2 | 497 | $1.00 |
+
+- **Read 13 of 14 with care.** Fourteen clauses are few. The tool also turned about 70% of the flagged sentences into items, so a clause would often be listed by chance alone. This shows that it rarely loses a clause, not that it picks well.
+- **The missed one was cut in half.** The PDF breaks "Performance data provided shall / be guaranteed for the duration of the warranty period" over two lines of different width, and the tool did not join them. It listed the first half, which says nothing. At least 21 of the 908 items stop in the middle of a sentence like this. It is not fixed yet: a fix has to be built on the development books, not on this result.
+- **The statuses were not scored.** They were judged against an invented company's data. The spending limit also stopped the judging of the second request: 321 of its 497 items were left for an engineer. Finding the clauses comes before judging and was complete.
+
+### The Manor plant book: which sections it reads
+
+The second check asks whether the tool picks the right sections of a real 660-page book, the wastewater plant expansion of Manor, Texas. It reads and filters only, so it cost nothing. The labels ([manor_sections.csv](../../data/golden/real/manor_sections.csv)) were set by Claude from the titles in the book's own table of contents, and the owner approved them before the run. In November the reader and the section splitter had been tried on this book. What the filter decides on it had never been looked at.
+
+| Label | Sections | Read in full | Read in part | Not read | Not in the book |
+|---|---|---|---|---|---|
+| Ours | 4 | 3 | **1** | 0 | 0 |
+| Unsure | 2 | 0 | 2 | 0 | 0 |
+| Not ours | 66 | 4 | 20 | 41 | 1 |
+
+- **One of our four sections was not read in full: Gravity Thickener Equipment (46 71 13).** Only 3% of its text was read. The product words include "thickener mechanism", and this title says "thickener equipment", so the tool took it for a section about something else. **Before the December change it would have been read in full.** The brief and the letter name it as read in part, so an engineer can see it, but the tool did not list its requirements.
+- **Four sections that are not ours were read in full.** Air barriers have "membrane" in the title. Disc cloth filters and airlift pumps have section numbers that the product map gives to membranes and aeration. The blower section is named by the airlift pump section.
+- **Sentences to the model: 8,524 before the December change, 4,252 in this check.**
+- The 26 bidding and general sections are counted apart, because every supplier reads them. All were read in full; nine of them are documents inside the front pages, which the tool keeps as one section.
+- **Fixed the same day, by the owner's decision.** Division 46, water and wastewater equipment, is now always read in full when the company has a product there. The numbers above stay as the result of the check. Manor is a practice book from now on, so what it shows after the fix is no test: all four sections of ours in full, and 5,603 sentences. The fix costs 170 more sentences on Tulsa and 579 on Wheeling, which the first table of this change already includes.

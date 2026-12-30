@@ -1,0 +1,221 @@
+{
+  "san_luis_headworks_rfp": {
+    "ran_on": "2026-12-30",
+    "pipeline": "117cdca",
+    "listed": [
+      "headworks-1",
+      "headworks-2",
+      "headworks-3",
+      "headworks-4",
+      "headworks-5",
+      "headworks-7",
+      "headworks-8",
+      "headworks-9",
+      "headworks-10",
+      "headworks-11",
+      "headworks-12"
+    ],
+    "open": [],
+    "missed": [
+      "headworks-6"
+    ],
+    "items": 411,
+    "pages": 24,
+    "candidates": 562,
+    "groups_failed": 0,
+    "stopped_by_ceiling": true,
+    "cost_usd": 1.933,
+    "seconds": 225,
+    "models": [
+      "gpt-5-mini-2025-08-07",
+      "gpt-5.1-2025-11-13",
+      "text-embedding-3-small"
+    ],
+    "prompts": [
+      "embed",
+      "extract_v2",
+      "judge_v9"
+    ]
+  },
+  "san_luis_mbr_rfp": {
+    "ran_on": "2026-12-30",
+    "pipeline": "117cdca",
+    "listed": [
+      "membranes-1",
+      "membranes-2"
+    ],
+    "open": [],
+    "missed": [],
+    "items": 497,
+    "pages": 32,
+    "candidates": 697,
+    "groups_failed": 0,
+    "stopped_by_ceiling": true,
+    "cost_usd": 1.002,
+    "seconds": 172,
+    "models": [
+      "gpt-5-mini-2025-08-07",
+      "gpt-5.1-2025-11-13",
+      "text-embedding-3-small"
+    ],
+    "prompts": [
+      "embed",
+      "extract_v2",
+      "judge_v9"
+    ]
+  },
+  "manor": {
+    "ran_on": "2026-12-30",
+    "pipeline": "117cdca",
+    "book": {
+      "pages": 660,
+      "sections": 92,
+      "read_in_full": 25,
+      "read_in_part": 26,
+      "not_read": 41,
+      "own_sections": [
+        "46 21 00 SCREENING EQUIPMENT",
+        "46 43 16 DIFFERENTIAL HEAD CLARIFIER",
+        "46 51 05 AIRLIFT PUMP SYSTEM",
+        "46 51 17 AERATION EQUIPMENT",
+        "46 61 41 DISC CLOTH FILTERS"
+      ],
+      "sentences_before": 8524,
+      "sentences_after": 4252,
+      "problems": []
+    },
+    "sections": {
+      "yes": {
+        "in_full": [
+          "46 21 00",
+          "46 43 16",
+          "46 51 17"
+        ],
+        "in_part": [
+          "46 71 13"
+        ],
+        "not_read": [],
+        "not_found": []
+      },
+      "unsure": {
+        "in_full": [],
+        "in_part": [
+          "46 07 53",
+          "46 07 54"
+        ],
+        "not_read": [],
+        "not_found": []
+      },
+      "no": {
+        "in_full": [
+          "07 27 26",
+          "43 11 33",
+          "46 51 05",
+          "46 61 41"
+        ],
+        "in_part": [
+          "03 30 00",
+          "03 62 00",
+          "09 90 00",
+          "13 34 19",
+          "13 46 00",
+          "26 05 00",
+          "26 82 63.16",
+          "31 00 00",
+          "31 23 16.13",
+          "40 05 51",
+          "40 05 61.43",
+          "40 23 19",
+          "40 23 23",
+          "40 42 13",
+          "40 97 00",
+          "41 22 00",
+          "43 25 00",
+          "46 30 00",
+          "46 33 33",
+          "46 76 27"
+        ],
+        "not_read": [
+          "02 41 13",
+          "03 15 13",
+          "03 25 13",
+          "04 43 13.13",
+          "05 12 00",
+          "05 50 00",
+          "05 51 00",
+          "05 51 36.19",
+          "05 59 00",
+          "06 16 00",
+          "07 21 00",
+          "07 46 46",
+          "07 62 00",
+          "07 92 00",
+          "08 11 13",
+          "08 33 23",
+          "08 71 00",
+          "08 80 00",
+          "09 91 13",
+          "10 44 13",
+          "10 44 16",
+          "22 00 00",
+          "22 13 19.33",
+          "22 45 16",
+          "23 00 00",
+          "26 05 33.23",
+          "26 05 39",
+          "26 05 73.16",
+          "26 09 00",
+          "26 32 13.13",
+          "26 51 00",
+          "31 31 19",
+          "32 11 23",
+          "32 12 13.23",
+          "32 12 16.13",
+          "33 01 30.82",
+          "33 05 31.11",
+          "33 05 61",
+          "33 05 97.23",
+          "33 16 14",
+          "33 79 00"
+        ],
+        "not_found": [
+          "40 05 19"
+        ]
+      },
+      "terms": {
+        "in_full": [
+          "00 72 00",
+          "00 73 00",
+          "01 10 00",
+          "01 11 13",
+          "01 29 00",
+          "01 31 19",
+          "01 32 13",
+          "01 32 16",
+          "01 33 00",
+          "01 35 00",
+          "01 45 29",
+          "01 50 00",
+          "01 57 23",
+          "01 78 00",
+          "01 78 23",
+          "01 79 00",
+          "01 91 00"
+        ],
+        "in_part": [],
+        "not_read": [],
+        "not_found": [
+          "00 11 16",
+          "00 21 13",
+          "00 42 00",
+          "00 43 36",
+          "00 50 00",
+          "00 61 13",
+          "00 61 14",
+          "00 62 16",
+          "00 62 73"
+        ]
+      }
+    }
+  }
+}

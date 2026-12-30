@@ -1,0 +1,61 @@
+{
+  "tulsa_haikey_creek_specs": {
+    "pages": 559,
+    "sections": 40,
+    "read_in_full": 4,
+    "read_in_part": 36,
+    "not_read": 0,
+    "own_sections": [
+      "44 45 16.01 COARSE BUBBLE AIR DIFFUSER SYSTEM"
+    ],
+    "sentences_before": 10623,
+    "sentences_after": 792,
+    "problems": []
+  },
+  "wheeling_bid_book": {
+    "pages": 341,
+    "sections": 49,
+    "read_in_full": 30,
+    "read_in_part": 5,
+    "not_read": 14,
+    "own_sections": [
+      "46 71 13 SLUDGE THICKENER MECHANISM"
+    ],
+    "sentences_before": 4196,
+    "sentences_after": 3034,
+    "problems": []
+  },
+  "mountain_regional_specs": {
+    "pages": 577,
+    "sections": 56,
+    "read_in_full": 54,
+    "read_in_part": 0,
+    "not_read": 2,
+    "own_sections": [
+      "46 51 42.01 MEMBRANE FILTRATION SYSTEM",
+      "46 51 42.02 MEMBRANE FILTRATION SYSTEM - VALVES",
+      "46 51 42.03 MEMBRANE FILTRATION SYSTEM - VALVE ACTUATORS",
+      "46 51 42.04 MEMBRANE FILTRATION SYSTEM - EQUIPMENT LIST",
+      "46 51 42.05 MEMBRANE FILTRATION SYSTEM - SPARE PART LIST",
+      "46 61 74 AUTOMATIC SELF CLEANING STRAINERS"
+    ],
+    "sentences_before": 11370,
+    "sentences_after": 11370,
+    "problems": []
+  },
+  "lakeview": {
+    "pages": 154,
+    "sections": 19,
+    "read_in_full": 16,
+    "read_in_part": 0,
+    "not_read": 3,
+    "own_sections": [
+      "46 21 00 BAND SCREENS",
+      "46 43 00 CIRCULAR CLARIFIER EQUIPMENT",
+      "46 61 00 MEMBRANE FILTRATION EQUIPMENT"
+    ],
+    "sentences_before": 349,
+    "sentences_after": 349,
+    "problems": []
+  }
+}

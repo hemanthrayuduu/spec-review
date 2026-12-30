@@ -66,11 +66,20 @@ every quote was on the page it named, and it listed too much that does not belon
 | Red flags found | 100% | **86%** (6 of 7) |
 | Planted traps caught | 7 of 7 | 7 of 7 |
 
-- **It has never been scored on a real bid.** Both packages were written by the same person, so expect lower numbers on
-  real ones.
+- **On two real bids it listed 13 of the 14 clauses that manufacturers objected to or commented on.** The City of San
+  Luis, Arizona published its requests and the manufacturers' written replies, so the answers are theirs, not ours. It
+  ran once. Fourteen clauses are few, and the tool listed 908 items on those 56 pages, so this shows that it rarely
+  loses a clause, not that it picks well. Its verdicts were not scored there.
+- **On a real 660-page plant book it read three of the four sections about the equipment whole.** It took the fourth,
+  "Gravity Thickener Equipment", for a section about something else and read 3% of it, because its product words say
+  "thickener mechanism". Since that check, every water and wastewater equipment section (Division 46) is read whole.
+- **The table is from fictional packages.** Both were written by the same person, so expect lower numbers on real bids.
 - **It lists too much.** On the held-out package, five in six listed items were not in the answer key, and an engineer
-  has to dismiss them. The main cause is known: the filter kept three sections outside the supplier's scope. The fix is
-  written down and not applied, because tuning on a test set spoils it as a test.
+  has to dismiss them. The main cause was that three sections outside the supplier's scope were read in full. Since
+  December 2026 such a section is read only where it names the company's equipment. On a real 559-page plant book that
+  cut the sentences read from 10,623 to 792, and on a 341-page one from 4,196 to 3,034. The 16% is from before this
+  change and has not been measured again, because the held-out package runs only once.
+- **It can cut a sentence in two** where the PDF breaks a line. At least 21 of the 908 items above stop in the middle.
 - **The held-out package was run once,** in November 2026, with the setup frozen before the package was written. The
   development number for verdicts has risen since then, from 83% to 89%, mostly from a stronger judging model. The
   held-out number has not been measured again.
@@ -168,6 +177,8 @@ This is a copy of a private repository, so its history starts here.
 - It is built for water and wastewater equipment. Another industry needs its own product map, its own data and its own
   test packages, and none of that has been measured.
 - It does not size equipment, price anything or decide whether to bid.
+- In a large book, a section about something else is read only where it names the company's equipment. The brief and
+  the letter list those sections, so an engineer can check the rest.
 - The product data here is public or invented, so "complies" is never a promise. A real company would load its own
   guaranteed values.
 - One review runs at a time, in the open service and in the API. More users would need a queue, workers and Postgres.

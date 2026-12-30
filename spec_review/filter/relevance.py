@@ -1,73 +1,25 @@
 """Decide which sections an equipment supplier must read (spec 8.5). Recall first; every decision has a reason."""
 
-import re
-from functools import cache
-from pathlib import Path
-
-import yaml
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
-
+from spec_review.filter.mentions import ALWAYS, PROCESS_DIVISIONS, limit_to_mentions, own_sections
+from spec_review.filter.product_map import (
+    ProductLine,
+    ProductMap,
+    first_hit,
+    keyword_re,
+    lines_named,
+    load_product_map,
+    prefix_lines,
+    product_map_for,
+)
 from spec_review.models import CrossRef, Section, SectionDecision
 from spec_review.segment.paths import section_key
 
+__all__ = ["ProductLine", "ProductMap", "decide", "is_permit_document", "lines_named", "load_product_map", "own_sections",
+           "product_map_for"]
+
 BODY_KEYWORD_MIN = 3
-PROCESS_DIVISIONS = {"11", "13", "40", "41", "43", "44", "46"}
 PERMIT_BLOCKS = 10
 PERMIT_DOCUMENT = "permit document"  # reason prefix: an unnumbered section whose title names a permit
-MAP_FILE = "product_map.yaml"
-
-
-class ProductLine(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    section_prefixes: list[str] = []
-    keywords: list[str] = []
-
-
-class ProductMap(BaseModel):
-    product_lines: dict[str, ProductLine]
-    always_include: ProductLine
-    permits: ProductLine
-
-
-class PackMap(BaseModel):
-    """A company pack's product_map.yaml: its own product lines and the spec sections they appear in."""
-    model_config = ConfigDict(extra="forbid")
-
-    product_lines: dict[str, ProductLine] = Field(min_length=1)
-
-
-def load_product_map(path: Path = Path(__file__).parent / MAP_FILE) -> ProductMap:
-    return ProductMap.model_validate(yaml.safe_load(path.read_text()))
-
-
-def product_map_for(knowledge_dir: Path) -> ProductMap:
-    """The built-in map, with the product lines of the company's own map when its pack has one. The sections every
-    supplier reads, and the permit rules, stay the same for all."""
-    path = knowledge_dir / MAP_FILE
-    if not path.is_file():
-        return load_product_map()
-    try:
-        own = PackMap.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
-    except (ValidationError, yaml.YAMLError) as exc:
-        raise ValueError(f"{path}: {exc}") from exc
-    return load_product_map().model_copy(update={"product_lines": own.product_lines})
-
-
-@cache
-def _keyword_re(keyword: str) -> re.Pattern[str]:
-    """Whole words, any case, any spacing, with an optional plural: 'band screen' matches 'BAND SCREENS'."""
-    words = r"\s+".join(re.escape(w) for w in keyword.split())
-    return re.compile(rf"\b{words}(?:s|es)?\b", re.IGNORECASE)
-
-
-def _first_hit(keywords: list[str], text: str) -> str | None:
-    return next((k for k in keywords if _keyword_re(k).search(text)), None)
-
-
-def _prefix_lines(key: str, pmap: ProductMap) -> list[tuple[str, str]]:
-    return [(p, line) for line, pl in pmap.product_lines.items() for p in pl.section_prefixes
-            if key.startswith(section_key(p))]
 
 
 def _rules(s: Section, pmap: ProductMap) -> SectionDecision | None:
@@ -76,9 +28,9 @@ def _rules(s: Section, pmap: ProductMap) -> SectionDecision | None:
     legacy = s.numbering_style == "legacy"  # 1995 numbers don't share MasterFormat 2004 prefixes
     body = " ".join(b.text for b in s.blocks)
     head = " ".join([s.title, *(b.text for b in s.blocks[:PERMIT_BLOCKS])])
-    permit_kw = _first_hit(pmap.permits.keywords, head)
+    permit_kw = first_hit(pmap.permits.keywords, head)
     permit_reason = f"permit keyword '{permit_kw}'"
-    title_kw = _first_hit(pmap.permits.keywords, s.title) if s.number is None else None
+    title_kw = first_hit(pmap.permits.keywords, s.title) if s.number is None else None
     if title_kw:  # the permit itself, not a spec section that mentions one
         permit_reason = f"{PERMIT_DOCUMENT}: '{title_kw}' in the title, read by the permit stage only"
 
@@ -93,13 +45,13 @@ def _rules(s: Section, pmap: ProductMap) -> SectionDecision | None:
     prefix = next((p for p in pmap.always_include.section_prefixes if key and not legacy
                    and key.startswith(section_key(p))), None)
     if prefix:
-        return keep([f"always include: {prefix}"])
+        return keep([f"{ALWAYS}: {prefix}"])
     if s.numbering_style == "front_end" or key.startswith(("00", "01")):
         return keep(["front end / general requirements"])
     if permit_kw:
         return keep([permit_reason])
-    by_prefix = [] if legacy else _prefix_lines(key, pmap)
-    title_hits = [(line, kw) for line, pl in pmap.product_lines.items() if (kw := _first_hit(pl.keywords, s.title))]
+    by_prefix = [] if legacy else prefix_lines(key, pmap)
+    title_hits = [(line, kw) for line, pl in pmap.product_lines.items() if (kw := first_hit(pl.keywords, s.title))]
     if title_hits:
         lines = [line for line, _ in title_hits]
         reasons = [f"title keyword '{kw}' → {line}" for line, kw in title_hits]
@@ -109,12 +61,12 @@ def _rules(s: Section, pmap: ProductMap) -> SectionDecision | None:
         return keep([f"section prefix {p} → {line}" for p, line in by_prefix], [line for _, line in by_prefix])
     for line, pl in pmap.product_lines.items():
         for kw in pl.keywords:
-            n = len(_keyword_re(kw).findall(body))
+            n = len(keyword_re(kw).findall(body))
             if n >= BODY_KEYWORD_MIN:
                 return keep([f"keyword '{kw}' ×{n}"], [line])
-    kw = _first_hit(pmap.always_include.keywords, s.title)
+    kw = first_hit(pmap.always_include.keywords, s.title)
     if kw:
-        return keep([f"always include keyword '{kw}' in title"])
+        return keep([f"{ALWAYS} keyword '{kw}' in title"])
     return None
 
 
@@ -164,4 +116,5 @@ def decide(sections: list[Section], xrefs: list[CrossRef], pmap: ProductMap) -> 
             decided[s.section_id] = SectionDecision(section_id=s.section_id, number=s.number, title=s.title,
                                                     keep=False, method="rule",
                                                     reasons=[f"no product prefix or keyword; division {division}"])
+    limit_to_mentions(sections, xrefs, pmap, decided)
     return [decided[s.section_id] for s in sections]

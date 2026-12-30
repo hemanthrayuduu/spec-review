@@ -31,6 +31,7 @@ from spec_review.models import (
     MatchResult,
     MatchStatus,
     PageInfo,
+    PartlyReadSection,
     PermitLimit,
     RedFlag,
     Requirement,
@@ -87,6 +88,7 @@ VALID: dict[type[BaseModel], dict[str, Any]] = {
     ReviewDecision: dict(req_id="r1", final_status="deviation", note="Take exception",
                          reviewer="A. Engineer", timestamp=datetime(2026, 10, 28, 9, 30, tzinfo=UTC)),
     BriefSection: BRIEF_SECTION,
+    PartlyReadSection: BRIEF_SECTION | dict(sentences_read=3, sentences_left=181),
     BriefItem: BRIEF_ITEM,
     RedFlag: {**BRIEF_ITEM, "flag_type": "pilot_testing"},
     Brief: dict(package_id="lakeview", relevant_sections=[BRIEF_SECTION], deadlines=[BRIEF_ITEM],
@@ -234,6 +236,14 @@ def test_block_defaults_keep_phase0_shape() -> None:
 def test_section_decision_needs_a_reason() -> None:
     with pytest.raises(ValidationError):
         SectionDecision(section_id="s1", number="46 61 00", title="X", keep=False, reasons=[], method="rule")
+
+
+def test_only_a_kept_section_can_be_read_in_part() -> None:
+    base = dict(section_id="s1", number="40 05 13", title="PIPING", reasons=["x"], method="rule")
+    assert SectionDecision(**base, keep=True, mentions_only=True).mentions_only
+    assert SectionDecision(**base, keep=True).mentions_only is False
+    with pytest.raises(ValidationError):
+        SectionDecision(**base, keep=False, mentions_only=True)
 
 
 def test_page_info_rejects_negative_chars() -> None:

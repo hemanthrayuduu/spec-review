@@ -40,7 +40,7 @@ def section_product_lines(brief: Brief) -> dict[tuple[str, str | None], str | No
     """(doc_id, section number) to the product line the filter kept the section for; None for general sections.
     When a section appears twice, a known product line wins over none."""
     lines: dict[tuple[str, str | None], str | None] = {}
-    for s in brief.relevant_sections:
+    for s in [*brief.relevant_sections, *brief.partly_read]:
         if lines.get((s.doc_id, s.number)) is None:
             lines[(s.doc_id, s.number)] = s.product_line
     return lines

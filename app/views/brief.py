@@ -48,6 +48,13 @@ st.subheader("Relevant sections")
 st.dataframe([{"Section": s.get("number") or "-", "Title": s["title"], "Doc": s["doc_id"],
                "Pages": f"{s['page_start']}-{s['page_end']}", "Product line": s.get("product_line") or "-"}
               for s in brief["relevant_sections"]], hide_index=True, use_container_width=True)
+if partly := brief.get("partly_read"):
+    st.subheader("Sections read in part")
+    st.caption("They are about something else, so only the paragraphs that name this company's equipment were read. "
+               "Open the section if you want to check the rest.")
+    st.dataframe([{"Section": s.get("number") or "-", "Title": s["title"], "Doc": s["doc_id"],
+                   "Pages": f"{s['page_start']}-{s['page_end']}", "Sentences read": s["sentences_read"],
+                   "Left out": s["sentences_left"]} for s in partly], hide_index=True, use_container_width=True)
 cited(brief["deadlines"], "Deadlines")
 cited(brief["required_forms"], "Required forms")
 cited(brief["red_flags"], "Red flags")

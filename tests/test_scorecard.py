@@ -5,7 +5,7 @@ import pytest
 
 from spec_review.config import Settings
 from spec_review.eval.golden import GoldenPackage
-from spec_review.eval.metrics import brief_recall, candidate_recall
+from spec_review.eval.metrics import brief_recall, candidate_recall, section_recall
 from spec_review.eval.scorecard import build_scorecard
 from spec_review.llm.client import LLMClient
 from spec_review.llm.mock import FakeEmbedder
@@ -41,6 +41,15 @@ def test_echo_scorecard_reports_requirement_metrics(lakeview_pdfs: Path, lakevie
     assert len(card.traps) == 7 and card.llm.calls > 0 and card.llm.provider == "echo"
     assert card.citation_accuracy == 1.0 and card.quote_pass_rate == 1.0
     assert card.traps[2].golden == 39  # trap 3: the design table rows
+
+
+def test_a_partly_read_section_does_not_count_as_kept(mock_out: PackageOutputs, lakeview_golden: GoldenPackage) -> None:
+    seg, filt = mock_out.read.segment, mock_out.read.filter
+    assert section_recall(lakeview_golden, seg, filt).missed == []
+    ours = next(d for d in filt.decisions if d.number == "46 61 00")
+    part = filt.model_copy(update={"decisions": [d.model_copy(update={"mentions_only": True}) if d is ours else d
+                                                 for d in filt.decisions]})
+    assert section_recall(lakeview_golden, seg, part).missed == ["specs:46 61 00"]
 
 
 def test_permit_limit_recall_rules(lakeview_golden: GoldenPackage) -> None:

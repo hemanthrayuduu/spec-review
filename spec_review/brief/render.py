@@ -34,6 +34,12 @@ def render_brief_md(brief: Brief, notes: list[str] = []) -> str:
                 f"{s.product_line or '-'} |" for s in brief.relevant_sections]
     else:
         out.append("_None found._")
+    if brief.partly_read:
+        out += ["", "## Sections read in part", "",
+                "About something else, so only the paragraphs that name the company's equipment were read.", "",
+                "| Section | Title | Pages | Sentences read | Left out |", "|---|---|---|---|---|"]
+        out += [f"| {s.number or '-'} | {_cell(s.title)} | {s.doc_id} p.{s.page_start}-{s.page_end} | "
+                f"{s.sentences_read} | {s.sentences_left} |" for s in brief.partly_read]
     out += ["", "## Deadlines", "", *_list(brief.deadlines)]
     out += ["", "## Required forms", "", *_list(brief.required_forms)]
     out += ["", "## Red flags", ""]

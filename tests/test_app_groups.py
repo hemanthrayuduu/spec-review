@@ -11,7 +11,7 @@ from streamlit.testing.v1 import AppTest
 from api_fixtures import api_settings, fake_runner
 from run_fixtures import R_COMPLY, R_DEVIATION, R_OPEN, make_package, make_run
 from spec_review.api.main import create_app
-from spec_review.models import Brief, BriefSection, ExtractResult
+from spec_review.models import Brief, BriefSection, ExtractResult, PartlyReadSection
 
 ROOT = Path(__file__).parents[1]
 sys.path.insert(0, str(ROOT / "app"))
@@ -107,3 +107,20 @@ def test_brief_shows_requirements_by_group(api: ApiClient) -> None:
 def test_requirement_filter_says_mandatory_and_preferred_without_shall_or_should(api: ApiClient) -> None:
     """Owner, 2026-11-04: the buttons read Mandatory and Preferred."""
     assert page("checklist", api).radio(key="cl_mandatory").options == ["All", "Mandatory", "Preferred"]
+
+
+def test_the_brief_page_lists_sections_read_in_part_only_when_there_are_some(api: ApiClient, tmp_path: Path) -> None:
+    def headings() -> list[str]:
+        at = page("brief", api)
+        assert not at.exception
+        return [s.value for s in at.subheader]
+
+    assert "Sections read in part" not in headings()
+    path = next(tmp_path.rglob("brief.json"))
+    brief = Brief.model_validate_json(path.read_text())
+    path.write_text(brief.model_copy(update={"partly_read": [
+        PartlyReadSection(number="40 05 13", title="PIPING", doc_id="specs", page_start=2, page_end=2, sentences_read=3,
+                          sentences_left=181)]}).model_dump_json())
+    assert "Sections read in part" in headings()
+    table = next(d.value for d in page("brief", api).dataframe if "Left out" in d.value)
+    assert list(table["Sentences read"]) == [3] and list(table["Left out"]) == [181]

@@ -4,8 +4,10 @@ from spec_review.brief.build import FLAGS_SHOWN, KEY_MAX, build_brief, key_requi
 from spec_review.brief.render import render_brief_md
 from spec_review.eval.golden import GoldenPackage
 from spec_review.extract.candidates import build_candidates, extraction_sections
+from spec_review.extract.mentions import OUTSIDE_REASON
 from spec_review.extract.text import numbers_in
-from spec_review.models import Brief, CandidateResult, ExtractResult, PermitResult, RedFlag, Requirement
+from spec_review.models import (Brief, BriefSection, CandidateDisposition, CandidateResult, ExtractResult, PartlyReadSection,
+                                PermitResult, RedFlag, Requirement)
 from spec_review.pipeline import ReadOutputs
 
 
@@ -33,6 +35,34 @@ def test_relevant_sections_are_the_kept_ones(lakeview_read: ReadOutputs) -> None
     kept = [d for d in lakeview_read.filter.decisions if d.keep]
     assert len(b.relevant_sections) == len(kept)
     assert any(s.number == "46 61 00" and s.product_line == "membranes" for s in b.relevant_sections)
+
+
+def test_a_section_read_in_part_is_listed_apart_with_its_counts(lakeview_read: ReadOutputs) -> None:
+    filt = lakeview_read.filter
+    ours = next(d for d in filt.decisions if d.number == "46 61 00")
+    limited = filt.model_copy(update={"decisions": [d.model_copy(update={"mentions_only": True}) if d is ours else d
+                                                    for d in filt.decisions]})
+    cands, pairs = build_candidates("lakeview", extraction_sections(lakeview_read.segment.sections, filt.decisions))
+    ids = [c.candidate_id for _, c in pairs[ours.section_id]]
+    extract = ExtractResult(package_id="lakeview", dispositions=[
+        CandidateDisposition(candidate_id=i, outcome="not_requirement", reason=OUTSIDE_REASON) for i in ids[3:]] + [
+        CandidateDisposition(candidate_id=ids[0], outcome="not_requirement", reason="a heading")])
+    b = build_brief("lakeview", lakeview_read.segment, limited, cands, extract, PermitResult(package_id="lakeview"))
+    assert [(s.number, s.sentences_read, s.sentences_left, s.product_line) for s in b.partly_read] == [
+        ("46 61 00", 3, len(ids) - 3, "membranes")]
+    assert not any(s.number == "46 61 00" for s in b.relevant_sections)
+    assert len(b.relevant_sections) == sum(d.keep for d in filt.decisions) - 1
+
+
+def test_markdown_lists_the_sections_read_in_part_only_when_there_are_some() -> None:
+    whole = BriefSection(number="46 21 00", title="SCREENS", doc_id="specs", page_start=1, page_end=2)
+    part = PartlyReadSection(number="40 05 13", title="PIPING | VALVES", doc_id="specs", page_start=3, page_end=9,
+                             sentences_read=3, sentences_left=181)
+    md = render_brief_md(Brief(package_id="p", relevant_sections=[whole], partly_read=[part]))
+    assert "\n## Sections read in part\n" in md and "| Section | Title | Pages | Sentences read | Left out |" in md
+    assert "| 40 05 13 | PIPING \\| VALVES | specs p.3-9 | 3 | 181 |" in md
+    assert md.index("## Relevant sections") < md.index("## Sections read in part") < md.index("## Deadlines")
+    assert "read in part" not in render_brief_md(Brief(package_id="p", relevant_sections=[whole]))
 
 
 def test_original_due_date_is_superseded_by_addendum(lakeview_read: ReadOutputs) -> None:

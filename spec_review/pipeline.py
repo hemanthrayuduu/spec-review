@@ -12,6 +12,7 @@ from spec_review.config import Settings
 from spec_review.extract.candidates import build_candidates, extraction_sections, permit_sections
 from spec_review.extract.contents import settle_contents_entries
 from spec_review.extract.groups import build_groups
+from spec_review.extract.mentions import settle_outside
 from spec_review.extract.permits import extract_permits
 from spec_review.extract.requirements import extract_groups
 from spec_review.extract.verify import build_report, page_texts
@@ -79,7 +80,7 @@ def build_coverage(ingest: IngestResult, segment: SegmentResult, filt: FilterRes
     addendum_docs = {c.doc_id for c in segment.addenda}
     unassigned = sum(1 for b in ingest.blocks if b.doc_id not in addendum_docs and key(b) not in in_sections)
     unassigned += _unaccounted_addendum_blocks(ingest, segment, in_sections, key)
-    kept = {d.section_id for d in filt.decisions if d.keep}
+    kept = {d.section_id for d in filt.decisions if d.keep and not d.mentions_only}
     # Distinct pages, since sections share pages; blank pages inside a section's span are not reading.
     blank = {(p.doc_id, p.page) for p in ingest.pages if p.status == "blank"}
     kept_pages = {(s.doc_id, p) for s in segment.sections if s.section_id in kept
@@ -98,6 +99,7 @@ def build_coverage(ingest: IngestResult, segment: SegmentResult, filt: FilterRes
         removed_header_footer_lines=ingest.removed_lines,
         sections_total=len(segment.sections),
         sections_kept=len(kept),
+        sections_partly_read=sum(d.mentions_only for d in filt.decisions),
         pages_in_kept_sections=len(kept_pages),
         unparsed_addendum_items=sum(c.action == "unparsed" for c in segment.addenda),
         unresolved_xrefs=sum(r.to_section_id is None for r in segment.xrefs),
@@ -184,9 +186,10 @@ def run_package(package_dir: Path, writer: RunWriter, settings: Settings, *, cli
     candidates, pairs = build_candidates(pid, sections)
     writer.write("candidates", candidates)
     pairs, contents = settle_contents_entries(sections, pairs)  # contents entries never reach the model
+    pairs, outside = settle_outside(sections, filt.decisions, pairs, product_map_for(settings.knowledge_dir))
     groups = [g for s in sections for g in build_groups(s, pairs[s.section_id])]
     extract, stats = extract_groups(pid, groups, client)
-    extract = extract.model_copy(update={"dispositions": contents + extract.dispositions})
+    extract = extract.model_copy(update={"dispositions": contents + outside + extract.dispositions})
     writer.write("extract", extract)
     verify = build_report(pid, extract, stats, candidates, page_texts(read.ingest.blocks),
                           settings.confidence_threshold)

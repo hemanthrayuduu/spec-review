@@ -109,7 +109,7 @@ def _summary(out: ReadOutputs, writer: RunWriter, extra: list[str] = []) -> None
     c = out.coverage
     typer.echo(f"pages: {c.pages_total} (text {c.pages_text}, OCR {c.pages_ocr}, blank {c.pages_blank}, "
                f"needs OCR {len(c.needs_ocr_pages)})")
-    typer.echo(f"sections kept: {c.sections_kept} of {c.sections_total}")
+    typer.echo(f"sections kept: {c.sections_kept} of {c.sections_total}, {c.sections_partly_read} read in part")
     typer.echo(f"pages kept: {pages_kept_ratio(c):.0%}")
     typer.echo(f"silent drops: {c.silent_drops}")
     typer.echo(f"unparsed addendum items: {c.unparsed_addendum_items}")

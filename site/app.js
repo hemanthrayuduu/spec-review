@@ -335,6 +335,9 @@ function brief(data) {
       b.permit_unread?.length ? h("p", { class: "cite" }, `Rows to check by hand: ${b.permit_unread.join("; ")}`) : null) : null,
     h("section", {}, h("h2", {}, "Other dates"), h("ul", {}, b.deadlines.filter((d) => d !== live && d !== old).map((d) => h("li", {}, d.text, cite(d))))),
     h("section", {}, h("h2", {}, `The ${plural(b.sections.length, "section")} that matter`), sectionList(b.sections)),
+    b.partly_read?.length ? h("section", {}, h("h2", {}, "Sections it read in part"),
+      h("p", {}, "They are about something else, so it read only the paragraphs that name this company's equipment. Open the section if you want to check the rest."),
+      sectionList(b.partly_read, (s) => `, ${s.read.toLocaleString("en-US")} of ${(s.read + s.left).toLocaleString("en-US")} sentences read`)) : null,
     b.left_out?.length ? h("section", {}, h("h2", {}, "Sections it left out"),
       h("p", {}, "They have nothing to do with this company's equipment, so they were not read for requirements."), sectionList(b.left_out)) : null,
     data.open_candidates.length ? h("section", {}, h("h2", {}, "Sentences it could not settle"), h("ul", {}, data.open_candidates.map((c) => h("li", {}, c.text || c.reason)))) : null,
@@ -343,8 +346,8 @@ function brief(data) {
       h("ul", {}, data.dismissed.map((d) => h("li", {}, d.text, cite(d), d.reason && ` ${d.reason}`)))) : null);
 }
 
-const sectionList = (sections) => h("ul", {}, sections.map((s) => h("li", {}, `${s.number ? `${s.number} ` : ""}${s.title}`,
-  h("span", { class: "cite" }, ` (${docName(s.doc)}, ${s.pages[0] === s.pages[1] ? `page ${s.pages[0]}` : `pages ${s.pages[0]} to ${s.pages[1]}`})`))));
+const sectionList = (sections, more = () => "") => h("ul", {}, sections.map((s) => h("li", {}, `${s.number ? `${s.number} ` : ""}${s.title}`,
+  h("span", { class: "cite" }, ` (${docName(s.doc)}, ${s.pages[0] === s.pages[1] ? `page ${s.pages[0]}` : `pages ${s.pages[0]} to ${s.pages[1]}`})`), more(s))));
 
 /* what the review could not cover, above everything else in it */
 function gapsNote(data) {

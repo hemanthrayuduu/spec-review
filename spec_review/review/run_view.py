@@ -11,6 +11,7 @@ from typing import TypeVar
 
 from pydantic import BaseModel
 
+from spec_review.extract.mentions import OUTSIDE_REASON
 from spec_review.models import (
     AddendumChange,
     Brief,
@@ -18,6 +19,7 @@ from spec_review.models import (
     CoverageReport,
     Evidence,
     ExtractResult,
+    FilterResult,
     MatchReport,
     MatchResult,
     MatchStatus,
@@ -126,6 +128,8 @@ class RunView:
     dismissed_shall: list[DismissedCandidate] = field(default_factory=list)
     groups_failed: int = 0  # extraction groups whose model call failed (verify.json)
     candidates_known: bool = False  # candidates.json was readable, so dismissed sentences could be checked
+    partly_read: list[Section] = field(default_factory=list)  # about something else: read where they name our equipment
+    not_read: list[Section] = field(default_factory=list)  # left out by the filter
 
     @property
     def unreviewed(self) -> int:
@@ -201,6 +205,9 @@ def load_run(run_dir: Path, decisions: dict[str, ReviewDecision]) -> RunView:
     results = {r.req_id: r for r in match.results} if match is not None and not match.skipped else {}
     evidence = match.evidence if match is not None else {}
     segment = _read(run_dir / "addenda.json", SegmentResult)
+    filtered = _read(run_dir / "filter.json", FilterResult)
+    decided = {d.section_id: d for d in filtered.decisions} if filtered else {}
+    current = [s for s in (segment.sections if segment else []) if s.superseded_by is None and s.section_id in decided]
     items = []
     for req in extract.requirements:
         result = results.get(req.req_id)
@@ -216,7 +223,8 @@ def load_run(run_dir: Path, decisions: dict[str, ReviewDecision]) -> RunView:
                 candidate_id=d.candidate_id, reason=d.reason or "", doc_id=c.doc_id if c else None,
                 page=c.page if c else None, paragraph_path=(c.paragraph_path or None) if c else None,
                 text=c.sentence if c else None, decision=decisions.get(CANDIDATE_PREFIX + d.candidate_id)))
-        elif d.outcome == "not_requirement" and c is not None and MANDATORY_WORD.search(c.sentence):
+        elif (d.outcome == "not_requirement" and d.reason != OUTSIDE_REASON  # the brief counts those by section
+              and c is not None and MANDATORY_WORD.search(c.sentence)):
             dismissed.append(DismissedCandidate(d.candidate_id, d.reason or "", c.doc_id, c.page, c.paragraph_path,
                                                 c.sentence))
     verify = _read_optional(run_dir / "verify.json", VerifyReport)
@@ -227,4 +235,6 @@ def load_run(run_dir: Path, decisions: dict[str, ReviewDecision]) -> RunView:
                    addenda=segment.addenda if segment else [], sections=segment.sections if segment else [],
                    match=match, evidence=evidence, partial_rejects=partial, coverage=_read(run_dir / "coverage.json", CoverageReport),
                    candidates=open_list, dismissed_shall=dismissed, candidates_known=cands is not None,
-                   groups_failed=verify.groups_failed if verify else 0)
+                   groups_failed=verify.groups_failed if verify else 0,
+                   partly_read=[s for s in current if decided[s.section_id].mentions_only],
+                   not_read=[s for s in current if not decided[s.section_id].keep])

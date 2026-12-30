@@ -6,7 +6,8 @@ from typing import Any, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, HttpUrl
 
-Role = Literal["dev", "test", "demo", "stretch", "context", "knowledge", "reference"]  # demo: real, unlabeled
+# demo: real, unlabeled. check: real, scored once, never used to build.
+Role = Literal["dev", "test", "demo", "check", "stretch", "context", "knowledge", "reference"]
 
 
 class Source(BaseModel):

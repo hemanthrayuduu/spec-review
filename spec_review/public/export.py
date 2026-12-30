@@ -98,6 +98,8 @@ def brief_rows(brief: Brief) -> dict[str, Any]:
         "permit_unread": brief.permit_unread,
         "sections": [{"number": s.number, "title": s.title, "doc": s.doc_id, "pages": [s.page_start, s.page_end],
                       "product_line": s.product_line} for s in brief.relevant_sections],
+        "partly_read": [{"number": s.number, "title": s.title, "doc": s.doc_id, "pages": [s.page_start, s.page_end],
+                         "read": s.sentences_read, "left": s.sentences_left} for s in brief.partly_read],
         "addenda": [at(b) for b in brief.addenda_changes]}
 
 

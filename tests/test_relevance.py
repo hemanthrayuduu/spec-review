@@ -1,5 +1,7 @@
+import pytest
+
 from spec_review.eval.golden import GoldenPackage
-from spec_review.filter.relevance import decide, load_product_map
+from spec_review.filter.relevance import ProductLine, decide, load_product_map
 from spec_review.models import CrossRef, Section
 from spec_review.segment.paths import section_key
 from tests.block_fixtures import blocks_from, sec
@@ -117,3 +119,165 @@ def test_lakeview_filter_recall_is_100(lakeview_segmented: tuple[list[Section], 
     assert want <= kept
     dropped = {section_key(s.number) for s, d in zip(secs, decisions, strict=True) if not d.keep and s.number}
     assert {"033000", "260500", "310000"} <= dropped
+
+
+# A section about something else is read only where it names the company's equipment (2026-12-29).
+
+FILLER = ["B. Pipe shall be ductile iron, cement lined."] * 100
+OWN = sec("46 21 00", "BAND SCREENS", ["A. Openings shall not exceed 6 mm."])
+
+
+def numbered(number: str, title: str, body: list[str]) -> Section:
+    """Like sec, with the paragraph paths the splitter would give: "A. ..." is 1.01.A."""
+    s = sec(number, title, body)
+    return s.model_copy(update={"blocks": [b.model_copy(update={"paragraph_path": f"1.01.{b.text[0]}"})
+                                           if b.text[1:3] == ". " else b for b in s.blocks]})
+
+
+def ref(a: Section, b: Section) -> CrossRef:
+    return CrossRef(from_section_id=a.section_id, to_number=b.number or "", to_section_id=b.section_id, doc_id="specs",
+                    page=1, source_text=f"per Section {b.number}")
+
+
+def limited(sections: list[Section], refs: list[CrossRef] = []) -> dict[str | None, bool]:
+    return {d.number: d.mentions_only for d in decide(sections, refs, load_product_map())}
+
+
+def test_a_section_about_something_else_is_limited_to_its_mentions() -> None:
+    piping = numbered("40 05 13", "PROCESS PIPING", ["A. Connect to the band screen."] * 3 + FILLER)
+    pumps = sec("43 23 13", "CENTRIFUGAL PUMPS", FILLER)
+    assert limited([OWN, piping, pumps]) == {"46 21 00": False, "40 05 13": True, "43 23 13": True}
+    d = decide([OWN, piping, pumps], [], load_product_map())
+    assert d[1].keep and d[1].method == "rule" and d[1].product_lines == ["screens"]
+    assert d[1].reasons == ["keyword 'band screen' ×3",
+                            "about something else: read only where it names the company's equipment"]
+    assert d[2].keep and d[2].method == "default_keep" and d[2].product_lines == []
+
+
+def test_a_limited_section_carries_every_line_it_names() -> None:
+    piping = numbered("40 05 13", "PROCESS PIPING", ["A. Connect to the clarifier.", *FILLER, "C. Membranes and a band screen."])
+    assert decide([OWN, piping], [], load_product_map())[1].product_lines == ["screens", "clarifiers", "membranes"]
+
+
+def test_a_section_our_section_refers_to_is_read_in_full() -> None:
+    coat = sec("09 90 00", "PAINTING", FILLER)
+    assert limited([OWN, coat], [ref(OWN, coat)]) == {"46 21 00": False, "09 90 00": False}
+
+
+def test_a_reference_from_the_front_end_or_at_second_hand_is_not_enough() -> None:
+    front, coat, elec = sec("01 75 17", "STARTUP"), sec("09 90 00", "PAINTING", FILLER), sec("26 05 00", "ELECTRICAL", FILLER)
+    pumps = sec("43 23 13", "PUMPS", FILLER)
+    got = limited([OWN, front, coat, elec, pumps], [ref(OWN, coat), ref(coat, elec), ref(front, pumps)])
+    assert got == {"46 21 00": False, "01 75 17": False, "09 90 00": False, "26 05 00": True, "43 23 13": True}
+
+
+def test_a_book_that_is_one_purchase_is_read_in_full() -> None:
+    own = sec("46 61 00", "MEMBRANE FILTRATION SYSTEM", FILLER)
+    assert not any(limited([own, sec("43 23 13", "PUMPS", FILLER * 3)]).values())  # 25% of the words
+    assert limited([own, sec("43 23 13", "PUMPS", FILLER * 5)])["43 23 13"]  # 17%
+
+
+def test_a_package_without_a_section_of_ours_is_read_in_full() -> None:
+    assert not any(limited([sec("43 23 13", "PUMPS", FILLER), sec("40 05 13", "PIPING", FILLER)]).values())
+
+
+def test_a_replaced_section_of_ours_does_not_limit_the_others() -> None:
+    old = OWN.model_copy(update={"superseded_by": "Addendum 1"})
+    assert not any(limited([old, sec("43 23 13", "PUMPS", FILLER)]).values())
+
+
+def test_domestic_content_and_permit_sections_are_read_in_full() -> None:
+    baba = sec("26 00 10", "BUY AMERICA REQUIREMENTS", FILLER)
+    permit = sec("40 90 00", "MONITORING", ["A. See the NPDES permit.", *FILLER])
+    assert not any(limited([OWN, baba, permit]).values())
+
+
+@pytest.mark.parametrize("title", [
+    "GENERAL EQUIPMENT REQUIREMENTS", "EQUIPMENT GENERAL PROVISIONS", "COMMON MOTOR REQUIREMENTS FOR PROCESS EQUIPMENT",
+    "BASIC MECHANICAL REQUIREMENTS FOR EQUIPMENT", "COMMON WORK RESULTS FOR WATER AND WASTEWATER EQUIPMENT"])
+def test_a_section_general_to_all_equipment_is_read_in_full(title: str) -> None:
+    """It binds every supplier in the book, whether or not it names one (found while reading what was skipped)."""
+    assert limited([OWN, sec("44 05 00", title, FILLER)])["44 05 00"] is False
+
+
+@pytest.mark.parametrize("title", ["PROCESS PIPING - GENERAL", "POLYMER FEED EQUIPMENT", "PROGRESSING CAVITY PUMPS GENERAL"])
+def test_a_section_general_to_something_else_is_still_limited(title: str) -> None:
+    assert limited([OWN, sec("43 21 10", title, FILLER)])["43 21 10"] is True
+
+
+# Found by the review of 2026-12-29: each of these lost text a supplier has to answer.
+
+def test_a_section_largely_about_our_equipment_is_read_in_full_whatever_its_title() -> None:
+    """A "Continuous Loop Reactor" is an oxidation ditch, and the map does not know the name."""
+    ditch = numbered("44 53 62", "CONTINUOUS LOOP REACTOR", ["A. Each oxidation ditch shall hold 1 MG."] * 50 + FILLER[:50])
+    assert limited([OWN, ditch]) == {"46 21 00": False, "44 53 62": False}
+    mostly_pipe = numbered("44 53 62", "CONTINUOUS LOOP REACTOR", ["A. Each oxidation ditch shall hold 1 MG."] * 20 + FILLER)
+    assert limited([OWN, mostly_pipe])["44 53 62"] is True
+
+
+def test_one_row_of_a_long_list_does_not_make_a_section_ours() -> None:
+    """Tulsa 40 91 00: a 400-row instrument list, all under one paragraph, with "Clarifier" in one row."""
+    rows = ["A. TAG: 1; SERVICE: clarifier level", *["A. TAG: 2; SERVICE: raw sewage pump, digital communication"] * 400]
+    parts = numbered("40 91 00", "INSTRUMENTATION COMPONENTS", rows + FILLER)
+    parts = parts.model_copy(update={"blocks": [b.model_copy(update={"kind": "table_row"}) if "TAG:" in b.text else b
+                                                for b in parts.blocks]})
+    assert limited([OWN, parts])["40 91 00"] is True
+
+
+def test_a_title_over_two_lines_is_read_whole() -> None:
+    clar = sec("44 99 10", "CIRCULAR SECONDARY SLUDGE COLLECTION", ["AND CLARIFIER MECHANISMS", "PART 1 GENERAL", *FILLER])
+    assert limited([OWN, clar])["44 99 10"] is False
+
+
+@pytest.mark.parametrize(("number", "title"), [("07 52 00", "MODIFIED BITUMINOUS MEMBRANE ROOFING"),
+                                               ("23 37 13", "DIFFUSERS, REGISTERS, AND GRILLES")])
+def test_a_building_section_with_one_of_our_words_does_not_switch_the_limit_on(number: str, title: str) -> None:
+    screens = sec("11350", "TRAVELING WATER SCREENS", FILLER)
+    assert limited([screens, sec(number, title)]) == {"11350": False, number: False}
+
+
+def test_a_packs_own_division_counts_as_equipment() -> None:
+    pmap = load_product_map().model_copy(update={"product_lines": {
+        "generators": ProductLine(section_prefixes=["26 32"], keywords=["engine generator"])}})
+    secs = [sec("26 33 00", "ENGINE GENERATOR CONTROLS"), sec("43 23 13", "PUMPS", FILLER)]
+    assert [d.mentions_only for d in decide(secs, [], pmap)] == [False, True]
+
+
+@pytest.mark.parametrize("line", ["A. 40 90 00 - Instrumentation and Controls", "A. See Sections 01_33_00 - Submittals and 40_90_00 - Controls."])
+def test_a_section_ours_names_by_number_alone_is_read_in_full(line: str) -> None:
+    own = sec("46 21 00", "BAND SCREENS", ["1.01 RELATED SECTIONS", line])
+    assert limited([own, sec("40 90 00", "INSTRUMENTATION", FILLER)])["40 90 00"] is False
+
+
+def test_both_current_copies_of_a_section_ours_refers_to_are_read_in_full() -> None:
+    first = sec("40 90 00", "INSTRUMENTATION", FILLER)
+    second = sec("40 90 00", "INSTRUMENTATION", FILLER[:20], doc="addendum_1")
+    d = decide([OWN, first, second], [ref(OWN, first)], load_product_map())
+    assert [x.mentions_only for x in d] == [False, False, False]
+
+
+def test_water_and_wastewater_equipment_is_always_read_in_full() -> None:
+    """The Manor check, 2026-12-29: "Gravity Thickener Equipment" was read only in part, because the product words say
+    "thickener mechanism". Owner decision the same day: in Division 46 an unknown name is not enough to skip text."""
+    assert limited([OWN, sec("46 71 13", "GRAVITY THICKENER EQUIPMENT", FILLER), sec("43 23 13", "PUMPS", FILLER)]) == {
+        "46 21 00": False, "46 71 13": False, "43 23 13": True}
+
+
+def test_a_company_with_no_product_in_division_46_still_skims_it() -> None:
+    pmap = load_product_map().model_copy(update={"product_lines": {
+        "generators": ProductLine(section_prefixes=["26 32"], keywords=["engine generator"])}})
+    gen, grit = sec("26 32 13", "ENGINE GENERATORS", FILLER[:20]), sec("46 23 00", "GRIT REMOVAL EQUIPMENT", FILLER)
+    assert {d.number: d.mentions_only for d in decide([gen, grit], [], pmap)} == {"26 32 13": False, "46 23 00": True}
+
+
+def test_a_warranty_section_is_read_in_full_however_often_it_names_the_equipment() -> None:
+    warranty = numbered("44 00 10", "PROCESS WARRANTY", ["A. The band screen shall be covered."] * 3 + FILLER)
+    assert limited([OWN, warranty])["44 00 10"] is False
+
+
+def test_a_dropped_section_is_not_marked() -> None:
+    assert limited([OWN, sec("03 30 00", "CONCRETE", FILLER)])["03 30 00"] is False
+
+
+def test_lakeview_has_no_limited_section(lakeview_segmented: tuple[list[Section], list[CrossRef]]) -> None:
+    assert not any(d.mentions_only for d in decide(*lakeview_segmented, load_product_map()))

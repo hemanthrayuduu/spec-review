@@ -189,6 +189,24 @@ def test_the_review_carries_its_gaps_and_the_sections_it_left_out(tmp_path: Path
     assert data["brief"]["left_out"] == [{"number": "31 00 00", "title": "EARTHWORK", "doc": "specs", "pages": [2, 2]}]
 
 
+def test_the_review_lists_the_sections_it_read_in_part(tmp_path: Path) -> None:
+    run = demo_run(tmp_path)
+    old = json.loads((write_review(load_run(run, {}), INFO, tmp_path / "old", run_dir=run) / "review.json").read_text())
+    assert old["brief"]["partly_read"] == []
+    path = run / "brief.json"
+    brief = json.loads(path.read_text()) if path.is_file() else {"package_id": "pkg"}
+    brief.pop("partly_read", None)  # a review finished before this change has no such key
+    path.write_text(json.dumps(brief))
+    old = json.loads((write_review(load_run(run, {}), INFO, tmp_path / "old2", run_dir=run) / "review.json").read_text())
+    assert old["brief"]["partly_read"] == []
+    path.write_text(json.dumps(brief | {"partly_read": [
+        {"number": "40 05 13", "title": "PIPING", "doc_id": "specs", "page_start": 2, "page_end": 2, "product_line": None,
+         "sentences_read": 3, "sentences_left": 181}]}))
+    new = json.loads((write_review(load_run(run, {}), INFO, tmp_path / "new", run_dir=run) / "review.json").read_text())
+    assert new["brief"]["partly_read"] == [{"number": "40 05 13", "title": "PIPING", "doc": "specs", "pages": [2, 2],
+                                            "read": 3, "left": 181}]
+
+
 def test_an_upload_may_quote_any_path_from_its_own_document(tmp_path: Path) -> None:
     """The local-path check protects the owner's machine when the sample is exported. A visitor's own file name or text
     must not fail a review that was already paid for."""

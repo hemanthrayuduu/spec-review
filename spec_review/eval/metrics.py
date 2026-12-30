@@ -34,8 +34,8 @@ class Recall:
 
 
 def section_recall(golden: GoldenPackage, segment: SegmentResult, filt: FilterResult) -> Recall:
-    """Share of golden relevant sections the filter kept, matched on (doc_id, section key or title key)."""
-    kept_ids = {d.section_id for d in filt.decisions if d.keep}
+    """Share of golden relevant sections read in full, matched on (doc_id, section key or title key)."""
+    kept_ids = {d.section_id for d in filt.decisions if d.keep and not d.mentions_only}
     kept = {(s.doc_id, section_key(s.number or s.title)) for s in segment.sections if s.section_id in kept_ids}
     missed = [f"{g.doc_id}:{g.number or g.title}" for g in golden.relevant_sections
               if (g.doc_id, section_key(g.number or g.title)) not in kept]

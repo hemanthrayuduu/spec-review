@@ -8,7 +8,7 @@ company's products, and puts the company's name on the letter.
 | `company.json` | `name`, `about`, and `fictional` (true for demo companies: the letter then says so). Required: without it the tool refuses the folder. |
 | `capabilities.csv` | one row per product line and parameter: the value, its `basis` (`guaranteed`, `typical` or `claim`), and the sheet it comes from |
 | `past_exceptions.csv` | past bid exceptions and how they were answered |
-| `product_map.yaml` | optional: the company's product lines, and the spec sections and words that belong to each. Without it the built-in lines apply: screens, clarifiers, aeration, biological treatment, membranes and PFAS treatment. |
+| `product_map.yaml` | optional: the company's product lines, and the spec sections and words that belong to each. Without it the built-in lines apply: screens, clarifiers, aeration, biological treatment, membranes and PFAS treatment. In a large book the words also decide which paragraphs of other sections are read, so list every name your equipment goes by. |
 
 ```
 KNOWLEDGE_DIR=data/packs/larkmere uv run specreview run <package_dir>

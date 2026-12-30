@@ -8,6 +8,7 @@ from pathlib import Path
 
 import docx
 
+from spec_review.models import Section
 from spec_review.outputs.cells import printable
 from spec_review.review.run_view import Item, OpenCandidate, RunView
 
@@ -69,6 +70,23 @@ def _unread_sentence(view: RunView) -> str:
             f"{'; '.join(parts)}.")
 
 
+def _not_covered(document: docx.document.Document, view: RunView) -> None:
+    """The sections the tool read only in part or not at all. The letter must not accept text nobody read."""
+    def line(s: Section, how: str) -> str:
+        pages = f"p.{s.page_start}" if s.page_start == s.page_end else f"p.{s.page_start} to {s.page_end}"
+        return f"{f'{s.number} ' if s.number else ''}{s.title}: {how} ({s.doc_id} {pages})"
+
+    lines = ([line(s, "reviewed only where it names our equipment") for s in view.partly_read]
+             + [line(s, "not reviewed") for s in view.not_read])
+    if not lines:
+        return
+    document.add_heading("Sections this letter does not cover", level=2)
+    document.add_paragraph("These sections are about other work. This letter does not accept their requirements, except "
+                           "where it says so above.")
+    for text in lines:
+        document.add_paragraph(printable(text))
+
+
 def write_letter(view: RunView, path: Path) -> Path:
     package = view.info.package_id if view.info else view.brief.package_id
     document = docx.Document()
@@ -80,8 +98,9 @@ def write_letter(view: RunView, path: Path) -> Path:
     if view.draft_banner:
         document.add_paragraph().add_run(view.draft_banner).bold = True
     held_back = _open_sentence(view) + _unread_sentence(view)
+    where = " in the sections this letter covers" if view.partly_read or view.not_read else ""
     document.add_paragraph(printable(f"We have reviewed the bid documents and offer the following exceptions and "
-                           f"clarifications.{held_back or ' All other requirements are accepted as written.'}"))
+                           f"clarifications.{held_back or f' All other requirements{where} are accepted as written.'}"))
     document.add_heading("Exceptions", level=2)
     _items(document, [i for i in view.items if i.final_status == "deviation"],
            [c for c in view.decided_candidates if c.final_status == "deviation"])
@@ -92,6 +111,7 @@ def write_letter(view: RunView, path: Path) -> Path:
         document.add_heading("Open candidate requirements", level=2)
         document.add_paragraph("An engineer has not yet settled these sentences. They are not accepted by this letter.")
         _candidates(document, view.open_candidates)
+    _not_covered(document, view)
     document.add_paragraph("Sincerely,")
     document.add_paragraph("[Name], [Title]")
     document.add_paragraph(FOOTER)

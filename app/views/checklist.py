@@ -12,7 +12,7 @@ import streamlit as st  # noqa: E402
 from api_client import ApiError  # noqa: E402
 from views.common import (ANSWER_FILTERS, candidate_rows, show_run_warnings, EVIDENCE_FILTERS, STATUSES, answer_line,  # noqa: E402,F401
                           answer_matches, answer_text, context, evidence_kind, evidence_line, evidence_matches,
-                          cited_page_pick, flag_text, item_label, md, real_first, show_answer_key, show_cited_page,
+                          cited_page_pick, flag_text, item_label, md, partly_read, real_first, show_answer_key, show_cited_page,
                           show_error, show_groups, source_link)
 
 BULK_STATUSES = ("comply",)  # owner, 2026-12-24: a clarification or a not_applicable needs its own look
@@ -113,6 +113,9 @@ else:
     st.dataframe([{"Source": f"{d['doc_id']} p.{d['page']}", "Paragraph": d["paragraph_path"], "Text": d["text"],
                    "Why dismissed": d["reason"]} for d in cands["dismissed_shall"]], hide_index=True,
                  use_container_width=True)
+if part := partly_read(health):
+    their = "Its" if part.startswith("1 ") else "Their"
+    st.caption(f"{part}. {their} other sentences are not listed here; the brief counts them by section.")
 # Bulk approval is for spot-checked routine items. Needs-engineer and deviation items are decided one by one.
 bulk = [i for i in shown if not i["reviewed"] and i["ai_status"] in BULK_STATUSES]
 if bulk:

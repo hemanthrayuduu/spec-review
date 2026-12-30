@@ -104,3 +104,17 @@ def test_partial_rejects_are_shown(tmp_path: Path) -> None:
     RunWriter("run1", root=settings.runs_dir).write("extract", ex)
     client = ApiClient("http://testserver", http=TestClient(create_app(settings, runner=fake_runner)))
     assert "Screens shall be 3 mm." in text(page("brief", client)).replace("\\", "")
+
+
+def test_the_app_does_not_say_everything_was_read_when_sections_were_read_in_part(api: ApiClient, tmp_path: Path) -> None:
+    """Review 2026-12-29: both pages claimed a complete reading while 60 "shall" sentences had been set aside."""
+    path = next(tmp_path.rglob("coverage.json"))
+    cov = CoverageReport.model_validate_json(path.read_text()).model_copy(update={"skipped_files": [], "needs_ocr_pages": []})
+    path.write_text(cov.model_dump_json())
+    assert "Every file and page was read." in text(page("brief", api))
+    assert "read only in part" not in text(page("checklist", api))
+    path.write_text(cov.model_copy(update={"sections_partly_read": 2}).model_dump_json())
+    brief = text(page("brief", api))
+    assert "Every file and page was read." not in brief
+    assert "Every file and page was opened, but 2 sections about something else were read only in part." in brief
+    assert "2 sections about something else were read only in part. Their other sentences are not listed here" in text(page("checklist", api))

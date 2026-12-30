@@ -5,6 +5,7 @@ from spec_review.config import Settings
 from spec_review.eval.golden import GoldenPackage
 from spec_review.eval.metrics import pages_kept_ratio, section_recall
 from spec_review.eval.scorecard import build_scorecard
+from spec_review.extract.mentions import OUTSIDE_REASON
 from spec_review.filter.relevance import decide, load_product_map
 from spec_review.ingest import ingest_package
 from spec_review.models import AddendumChange, CoverageReport, FilterResult, SegmentResult
@@ -101,6 +102,28 @@ def test_reissued_section_in_an_addendum_pdf_reaches_the_filter(tmp_path: Path) 
     assert any("10 years" in b.text for b in live[0].blocks)
     kept = {d.section_id: d.keep for d in out.filter.decisions}
     assert kept[live[0].section_id] and not kept["specs#1"]
+
+
+def test_a_partly_read_section_is_accounted_for(tmp_path: Path) -> None:
+    articles = ["".join(f"<p>{letter}. Pipe run {a}{letter} shall be ductile iron.</p>" for letter in "ABCDEFGHIJKLMNOPQRST")
+                for a in range(3)]
+    pipes = "".join(f"<p>1.0{a + 1} PIPE</p>{text}" for a, text in enumerate(articles))
+    make_pdf(tmp_path / "pkg/specs.pdf", [
+        "<p>SECTION 46 21 00</p><p>BAND SCREENS</p><p>1.01 SCREENS</p><p>A. Openings shall not exceed 6 mm.</p>",
+        f"<p>SECTION 40 05 13</p><p>PROCESS PIPING</p>{pipes}<p>1.09 CONNECTIONS</p>"
+        "<p>A. Drain piping shall connect to the band screen.</p>"])
+    out = run_package(tmp_path / "pkg", RunWriter("p", root=tmp_path / "runs"), Settings(_env_file=None),
+                      client=LLMClient(EchoProvider(), embedder=FakeEmbedder()), cache_dir=None)
+    cov = CoverageReport.model_validate_json((tmp_path / "runs/p/coverage.json").read_text())
+    assert (cov.sections_total, cov.sections_kept, cov.sections_partly_read) == (2, 1, 1)
+    assert cov.pages_in_kept_sections == 1  # the piping pages are not reading for the engineer
+    assert cov.candidates_without_disposition == 0 and cov.silent_drops == 0
+    sentence = {c.candidate_id: c.sentence for c in out.candidates.candidates}
+    outside = [sentence[d.candidate_id] for d in out.extract.dispositions if d.reason == OUTSIDE_REASON]
+    assert sum(s.startswith("Pipe run") for s in outside) == 60
+    read = [r.source_text for r in out.extract.requirements]
+    assert "Openings shall not exceed 6 mm." in read and "Drain piping shall connect to the band screen." in read
+    assert not any(s.startswith("Pipe run") for s in read)
 
 
 def test_run_package_with_echo_settles_every_candidate(tmp_path: Path, lakeview_pdfs: Path) -> None:

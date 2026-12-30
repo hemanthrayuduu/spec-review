@@ -1,12 +1,14 @@
 """Candidates that extraction settled as needs_engineer are listed, counted and kept out of "accepted as written"
 (review 2026-12-02 item 3); dismissed shall/must candidates are listed apart (item 18)."""
 
+import json
 from pathlib import Path
 
 import docx
 
 from open_fixtures import C_LOST, C_OPEN, C_SHALL, add_open
 from run_fixtures import R_COMPLY, R_DEVIATION, R_OPEN, make_package, make_run
+from spec_review.extract.mentions import OUTSIDE_REASON
 from spec_review.models import ReviewDecision
 from spec_review.outputs.letter_docx import write_letter
 from spec_review.outputs.questions import write_questions
@@ -70,11 +72,51 @@ def test_questions_list_open_candidates_with_their_citation(tmp_path: Path) -> N
     assert "specs p.2" in text and "The supplier shall coordinate" in text and "no citation" in text.lower()
 
 
+def _letter(run: Path, tmp_path: Path) -> str:
+    return "\n".join(p.text for p in docx.Document(write_letter(load_run(run, ALL), tmp_path / "l.docx")).paragraphs)
+
+
+def test_letter_does_not_accept_a_section_read_in_part_or_left_out(tmp_path: Path) -> None:
+    """Review 2026-12-29: on a plant book it would have accepted about 10,000 sentences nobody read."""
+    run = make_run(tmp_path / "runs", make_package(tmp_path))
+    assert "All other requirements are accepted as written." in _letter(run, tmp_path)
+    segment = json.loads((run / "addenda.json").read_text())
+    base = segment["sections"][0]
+    segment["sections"] += [base | {"section_id": "specs#2", "number": "40 91 00", "title": "CONTROLS", "blocks": []},
+                            base | {"section_id": "specs#3", "number": "31 00 00", "title": "EARTHWORK", "blocks": []},
+                            base | {"section_id": "specs#4", "number": "32 00 00", "title": "PAVING", "blocks": [], "superseded_by": "Addendum 1"}]
+    (run / "addenda.json").write_text(json.dumps(segment))
+
+    def kept(sid: str, number: str, **how: object) -> dict[str, object]:
+        return {"section_id": sid, "number": number, "title": "x", "reasons": ["x"], "method": "rule", "keep": True} | how
+    (run / "filter.json").write_text(json.dumps({"package_id": "pkg", "decisions": [
+        kept(base["section_id"], base["number"]), kept("specs#2", "40 91 00", mentions_only=True),
+        kept("specs#3", "31 00 00", keep=False), kept("specs#4", "32 00 00", keep=False)]}))
+    text = _letter(run, tmp_path)
+    assert "All other requirements are accepted as written." not in text
+    assert "All other requirements in the sections this letter covers are accepted as written." in text
+    after = text.split("Sections this letter does not cover", 1)[1]
+    assert "40 91 00 CONTROLS: reviewed only where it names our equipment" in after
+    assert "31 00 00 EARTHWORK: not reviewed" in after
+    assert "PAVING" not in after  # an addendum replaced it, so it is not part of the bid
+
+
 def test_dismissed_shall_and_must_candidates_are_listed_apart(tmp_path: Path) -> None:
     view = load_run(make(tmp_path), {})
     assert [d.candidate_id for d in view.dismissed_shall] == [C_SHALL]
     assert view.dismissed_shall[0].reason == "general note" and view.dismissed_shall[0].page == 2
     assert C_SHALL not in {c.candidate_id for c in view.open_candidates}
+
+
+def test_sentences_outside_our_equipment_are_not_listed_as_dismissed(tmp_path: Path) -> None:
+    """A plant book has thousands of them. They stay in extract.json and in the "Not requirements" sheet."""
+    run = make(tmp_path)
+    extract = json.loads((run / "extract.json").read_text())
+    for d in extract["dispositions"]:
+        if d["candidate_id"] == C_SHALL:
+            d["reason"] = OUTSIDE_REASON
+    (run / "extract.json").write_text(json.dumps(extract))
+    assert load_run(run, {}).dismissed_shall == []
 
 
 def test_groups_failed_comes_from_verify_json(tmp_path: Path) -> None:
