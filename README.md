@@ -77,9 +77,11 @@ every quote was on the page it named, and it listed too much that does not belon
 - **It lists too much.** On the held-out package, five in six listed items were not in the answer key, and an engineer
   has to dismiss them. The main cause was that three sections outside the supplier's scope were read in full. Since
   December 2026 such a section is read only where it names the company's equipment. On a real 559-page plant book that
-  cut the sentences read from 10,623 to 792, and on a 341-page one from 4,196 to 3,034. The 16% is from before this
+  cut the sentences read from 10,622 to 792, and on a 341-page one from 4,196 to 3,034. The 16% is from before this
   change and has not been measured again, because the held-out package runs only once.
-- **It can cut a sentence in two** where the PDF breaks a line. At least 21 of the 908 items above stop in the middle.
+- **It cut sentences in two** where the PDF breaks a line: at least 21 of the 908 items above stop in the middle. A
+  cause was found and fixed on the practice books on December 30, 2026. Sentences can still be cut in scanned forms
+  and two-column checklists. The San Luis requests ran only once, so their numbers are from before the fix.
 - **The held-out package was run once,** in November 2026, with the setup frozen before the package was written. The
   development number for verdicts has risen since then, from 83% to 89%, mostly from a stronger judging model. The
   held-out number has not been measured again.

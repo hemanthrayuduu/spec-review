@@ -172,3 +172,44 @@ def test_two_column_form_lines_do_not_set_the_line_gap() -> None:  # final revie
              RawLine("specs", 1, (72, 143, 540, 155), "furnish the bonds required.", 11, False, "text")]
     doc = build_blocks(lines, SIZES, {})
     assert doc.blocks[-1].text == "The Bidder agrees to hold the bid open for 90 days and to furnish the bonds required."
+
+
+def _line(text: str, x: float, y: float, height: float = 12.0, size: float = 10.5) -> RawLine:
+    return RawLine("specs", 1, (x, y, x + 400, y + height), text, size, False, "text")
+
+
+WRAPPED = ["A. Those portions of the text that originated in", "copyrighted documents remain subject to the", "Copyright Act and may not be sold."]
+
+
+def test_one_overlapping_pair_does_not_cut_every_line_of_its_page() -> None:
+    """2026-12-30, Mountain Regional p.49 and Tulsa p.170: two labels of a form, or the parts of a formula, stand half a
+    line apart. That became the page's line spacing, so every wrapped line looked like a new paragraph."""
+    pair = [_line("Effective Date of", 72, 200), _line("Procurement Contract:", 320, 206.1)]
+    lines = [_line(t, 72, 100 + 13 * i) for i, t in enumerate(WRAPPED)] + pair
+    lines += [_line("B. The next paragraph.", 72, 240)]
+    texts = [b.text for b in build_blocks(lines, SIZES, {}).blocks]
+    assert texts[0] == " ".join(WRAPPED) and texts[-1] == "B. The next paragraph."
+
+
+def test_a_side_note_in_another_font_does_not_cut_the_lines_of_its_page() -> None:
+    """Mountain Regional p.33: the note's font has taller boxes, so its lines overlap though they stand as far apart."""
+    note = [_line("This Section has been revised", 300, 60, height=15), _line("from the original procurement", 300, 72.7, height=15)]
+    lines = note + [_line(t, 72, 120 + 12.6 * i, height=10.9) for i, t in enumerate(WRAPPED)]
+    assert build_blocks(lines, SIZES, {}).blocks[-1].text == " ".join(WRAPPED)
+
+
+def test_a_paragraph_gap_is_still_seen_on_a_page_with_an_overlapping_pair() -> None:
+    lines = [_line("Effective Date of", 72, 60), _line("Procurement Contract:", 320, 66.1), _line("The first paragraph runs", 72, 100),
+             _line("over two lines.", 72, 113), _line("The second one starts here.", 72, 133)]
+    assert [b.text for b in build_blocks(lines, SIZES, {}).blocks][-2:] == ["The first paragraph runs over two lines.", "The second one starts here."]
+
+
+def test_form_fields_stay_apart_when_only_another_font_shows_a_wrapped_line() -> None:
+    """Tulsa p.420, the drawing sheets: one-line fields spaced like paragraphs, and a small note that wraps."""
+    fields = ["Name of Tank", "Equipment Numbers", "Tank Containment", "Diameter (inches)", "Support"]
+    lines = [_line(text, 72, 100 + 18 * i) for i, text in enumerate(fields)]
+    lines += [_line("* Dimensions are approximate and", 72, 200, height=8, size=7),
+              _line("confirmed by the tank supplier.", 72, 208.4, height=8, size=7)]
+    blocks = build_blocks(lines, {1: (612, 792)}, {}).blocks
+    assert [b.text for b in blocks[:5]] == fields
+

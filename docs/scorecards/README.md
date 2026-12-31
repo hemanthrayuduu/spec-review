@@ -121,7 +121,7 @@ The City of San Luis, Arizona published two purchase requests and the manufactur
 | Membranes | 32 | 2 | 2 | 497 | $1.00 |
 
 - **Read 13 of 14 with care.** Fourteen clauses are few. The tool also turned about 70% of the flagged sentences into items, so a clause would often be listed by chance alone. This shows that it rarely loses a clause, not that it picks well.
-- **The missed one was cut in half.** The PDF breaks "Performance data provided shall / be guaranteed for the duration of the warranty period" over two lines of different width, and the tool did not join them. It listed the first half, which says nothing. At least 21 of the 908 items stop in the middle of a sentence like this. It is not fixed yet: a fix has to be built on the development books, not on this result.
+- **The missed one was cut in half.** The PDF breaks "Performance data provided shall / be guaranteed for the duration of the warranty period" over two lines of different width, and the tool did not join them. It listed the first half, which says nothing. At least 21 of the 908 items stop in the middle of a sentence like this. A fix was built afterwards on the development books, not on this result ([below](#2026-12-30-sentences-cut-in-two)). The requests were not run again, so whether this clause is whole now is not known.
 - **The statuses were not scored.** They were judged against an invented company's data. The spending limit also stopped the judging of the second request: 321 of its 497 items were left for an engineer. Finding the clauses comes before judging and was complete.
 
 ### The Manor plant book: which sections it reads
@@ -139,3 +139,25 @@ The second check asks whether the tool picks the right sections of a real 660-pa
 - **Sentences to the model: 8,524 before the December change, 4,252 in this check.**
 - The 26 bidding and general sections are counted apart, because every supplier reads them. All were read in full; nine of them are documents inside the front pages, which the tool keeps as one section.
 - **Fixed the same day, by the owner's decision.** Division 46, water and wastewater equipment, is now always read in full when the company has a product there. The numbers above stay as the result of the check. Manor is a practice book from now on, so what it shows after the fix is no test: all four sections of ours in full, and 5,603 sentences. The fix costs 170 more sentences on Tulsa and 579 on Wheeling, which the first table of this change already includes.
+
+## 2026-12-30: sentences cut in two
+
+A new paragraph starts where the space above a line is clearly wider than the page's normal line spacing. That spacing was the tightest gap on the page, so one odd pair of lines was enough to spoil it: two labels side by side in a form, the parts of a formula, or a side note in another font. On such a page every wrapped line became its own item. Now only lines that really stand under each other count, and of those the ones as tall as the page's running text.
+
+Counted on the development books: places where a line stops without punctuation and the next piece starts with a small letter.
+
+| Book | Before | After |
+|---|---|---|
+| Tulsa Haikey Creek | 19 | 3 |
+| Wheeling | 26 | 23 |
+| Mountain Regional, specs | 2 | 2 |
+| Mountain Regional, contract and specs | 64 | 18 |
+| Manor | 9 | 9 |
+| Lakeview, the scored practice bid | 0 | 0 |
+| All | 120 | 55 |
+
+- **The 55 left were read one by one (by Claude, not by an engineer).** None is an ordinary specification sentence. They are blanks in forms, scanned bond and insurance pages, page footers, drawing labels and one two-column checklist (Manor page 169).
+- **Nothing that was whole is split now.** Some short labels on drawings and forms are joined that used to stand alone.
+- **The count is a lower bound.** It does not see a sentence cut before a capital letter or across two pages.
+- **Lakeview's blocks did not change,** so its accuracy is the same. The sentence counts of the real books moved by one or none: Tulsa 10,622 and Mountain Regional 11,369 before the reading rule, 792 and 3,034 still reach the model from Tulsa and Wheeling.
+

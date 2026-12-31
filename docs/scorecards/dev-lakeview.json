@@ -162,7 +162,7 @@
     "input_tokens": 2616066,
     "output_tokens": 208768,
     "cost_usd": 0.0,
-    "latency_ms": 764.5
+    "latency_ms": 633.5
   },
   "notes": [
     "Provider azure, deployment gpt-5-mini, model gpt-5.1-2025-11-13, reasoning effort minimal; prompts extract_v2, permit_v1, judge_v9."
@@ -709,5 +709,5 @@
   "uncited_results": 0,
   "judge_failed": 0,
   "match_skipped": false,
-  "pipeline_sha256": "35fc246d5ad670cade5ce87d5b55c95c838f467869b4e8be86aaa096bd76c7d3"
+  "pipeline_sha256": "4bbcdec316cac1859dafd3f9654d094307f4152f466e7ba9107124f046bb7fab"
 }

@@ -12,6 +12,7 @@ BAND = 0.08  # top and bottom share of the page where running headers and footer
 BIG_FONT = 1.2  # a line this many times the page's median size is a heading
 PARAGRAPH_GAP = 0.3  # space above a line beyond normal line spacing, in line heights, that starts a paragraph
 SAME_BASELINE = 0.5  # consecutive lines overlapping by this share of a line height sit side by side
+SAME_HEIGHT = 0.2  # lines within this share of the page's median line height are its running text
 
 MARKER_ONLY_RE = re.compile(r"^(?:\d\.\d{2}|[A-Z]\.|\d{1,2}\.|[a-z]\.|\(\d{1,2}\)|\([a-z]\)|\d{1,2}\)|[a-z]\)|PART [123])$")
 PAGE_LABEL_RE = re.compile(r"^\d{2}[ _]\d{2}[ _]\d{2}(?:\.\d{2})?(?: \d{2})?\s*-\s*\d+$")
@@ -94,6 +95,27 @@ def _join_markers(lines: list[RawLine]) -> list[RawLine]:
     return out
 
 
+def _line_gap(lines: list[RawLine], median_height: float) -> float:
+    """Normal line spacing: the tightest gap on the page. A median can itself be a paragraph gap when most paragraphs
+    are one line.
+
+    One wrong pair would make every wrapped line of its page look like a new paragraph, so two kinds don't count.
+    Lines that overlap by half a line or more, or whose tops are closer than one font size, are not stacked: they
+    share a baseline (a marker beside its text), stand side by side in a form, belong to a formula, or jump back to
+    another column. Lines much taller or smaller than the page's running text, like a side note, have the spacing of
+    their own font; they count only when the running text shows no wrapped line itself.
+    """
+    def running(ln: RawLine) -> bool:
+        return abs(ln.bbox[3] - ln.bbox[1] - median_height) <= SAME_HEIGHT * median_height
+
+    stacked = [(b.bbox[1] - a.bbox[3], running(a) and running(b)) for a, b in zip(lines, lines[1:], strict=False)
+               if b.bbox[1] - a.bbox[3] > -SAME_BASELINE * median_height
+               and b.bbox[1] - a.bbox[1] >= max(a.size, b.size)]
+    tightest = min((gap for gap, _ in stacked), default=0.0)
+    of_text = min((gap for gap, is_text in stacked if is_text), default=tightest)
+    return of_text if of_text <= PARAGRAPH_GAP * median_height else tightest
+
+
 def _starts_block(prev: RawLine, ln: RawLine, median_size: float, line_gap: float, median_height: float) -> bool:
     if HYPHEN_END_RE.search(prev.text) and ln.text[:1].islower():
         return False
@@ -147,11 +169,7 @@ def build_blocks(lines: list[RawLine], page_sizes: dict[int, tuple[float, float]
             continue
         median_size = statistics.median(x.size for x in kept)
         median_height = statistics.median(x.bbox[3] - x.bbox[1] for x in kept)
-        # Normal line spacing is the tightest gap on the page; a median can itself be a paragraph gap when
-        # most paragraphs are one line. Lines that overlap by half a line or more share a baseline (a marker
-        # beside its text, a two-column form) or jump back to another column, so they say nothing about spacing.
-        gaps = [b.bbox[1] - a.bbox[3] for a, b in zip(kept, kept[1:], strict=False)]
-        line_gap = min((g for g in gaps if g > -SAME_BASELINE * median_height), default=0.0)
+        line_gap = _line_gap(kept, median_height)
         group = [kept[0]]
         for prev, ln in zip(kept, kept[1:], strict=False):
             if _starts_block(prev, ln, median_size, line_gap, median_height):
