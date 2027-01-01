@@ -48,6 +48,8 @@ BlockOrigin = Literal["text", "ocr", "table"]
 AddendumAction = Literal["replace_paragraph", "add_paragraph", "delete_paragraph", "replace_section",
                          "revise_date", "clarification", "unparsed"]
 DecisionMethod = Literal["rule", "linked", "default_keep", "llm"]
+# Which part of the bid a section belongs to, in the order the parts are judged (2026-12-31).
+BidPart = Literal["Our equipment", "Other sections", "Project rules", "Bid and contract"]
 Count = Annotated[int, Field(ge=0)]
 
 
@@ -373,6 +375,7 @@ class SectionDecision(ContractModel):
     title: str
     keep: bool
     mentions_only: bool = False  # kept, but about something else: read only where it names the company's equipment
+    part: BidPart | None = None  # None: replaced by an addendum, or no section of this bid is recognizably ours
     product_lines: list[str] = []
     permit: bool = False
     reasons: Annotated[list[NonBlankStr], Field(min_length=1)]  # every keep or drop is explained

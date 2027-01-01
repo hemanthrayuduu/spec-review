@@ -26,7 +26,7 @@ from spec_review.api.spend import SpendRefused, check_spend, paid_provider, repl
 from spec_review.api.uploads import safe_name, slug, unique_path
 from spec_review.config import SOURCES_FILE, Settings, get_settings
 from spec_review.ingest import find_pdf
-from spec_review.models import CoverageReport, RejectedRecord, ReviewDecision
+from spec_review.models import BidPart, CoverageReport, RejectedRecord, ReviewDecision
 from spec_review.outputs.addendum_diff import after_placeholder, diff_entries
 from spec_review.outputs.bundle import OutputsResult, publish_outputs
 from spec_review.pipeline import PIPELINE_STAGES, run_package
@@ -135,6 +135,7 @@ class ItemOut(BaseModel):
     area: str
     product_line: str | None
     red_flags: list[str]
+    part: BidPart | None = None  # None: this review has no parts, so there is one list
 
 
 class AnswerKeyItem(BaseModel):
@@ -202,6 +203,7 @@ class RunHealth(BaseModel):
     degraded: bool
     degraded_reason: str | None
     draft_banner: str | None
+    maybe_ours: list[str]  # water equipment filed under Other sections, "46 71 13 Gravity Thickener Equipment"
 
 
 class GroupOut(BaseModel):
@@ -227,7 +229,7 @@ def _item_out(it: Item, lines: dict[tuple[str, str | None], str | None], links: 
                    reviewer=d.reviewer if d else None, code=it.code, note=d.note if d else "",
                    uses_synthetic=bool(res and res.uses_synthetic), from_addendum=r.from_addendum,
                    group=group, area=AREA[group], product_line=lines.get((r.doc_id, r.section_number)),
-                   red_flags=list(flags_in(r.source_text)))
+                   red_flags=list(flags_in(r.source_text)), part=it.part)
 
 
 def _candidate_out(c: OpenCandidate) -> CandidateOut:
@@ -527,7 +529,7 @@ def create_app(settings: Settings | None = None, *, runner: Runner | None = None
         return RunHealth(match_state=run.match_state, match_notes=run.match_notes,
                          partial_rejects=run.partial_rejects, coverage=run.coverage, groups_failed=run.groups_failed,
                          open_candidates=len(run.open_candidates), degraded=reason is not None,
-                         degraded_reason=reason, draft_banner=run.draft_banner)
+                         degraded_reason=reason, draft_banner=run.draft_banner, maybe_ours=run.maybe_ours)
 
     @app.get("/runs/{run_id}/addenda")
     def addenda(run_id: str) -> list[AddendumOut]:

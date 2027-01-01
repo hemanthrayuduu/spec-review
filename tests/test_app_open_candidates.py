@@ -59,7 +59,7 @@ def test_checklist_can_decide_an_open_candidate(api: ApiClient) -> None:
     at.selectbox(key="cand_pick").set_value(f"candidate:{C_OPEN}").run()
     at.selectbox(key=f"cand_final_candidate:{C_OPEN}").set_value("deviation").run()
     at.text_input(key=f"cand_note_candidate:{C_OPEN}").input("we cannot coordinate").run()
-    at.button(key="cand_save").click().run()
+    at.button(key=f"cand_save_candidate:{C_OPEN}").click().run()
     assert not at.exception
     got = {c["candidate_id"]: c for c in api.candidates("run1")["decided"]}
     assert got[C_OPEN]["final_status"] == "deviation" and got[C_OPEN]["reviewer"] == "hr"

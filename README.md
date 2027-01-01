@@ -78,7 +78,12 @@ every quote was on the page it named, and it listed too much that does not belon
   has to dismiss them. The main cause was that three sections outside the supplier's scope were read in full. Since
   December 2026 such a section is read only where it names the company's equipment. On a real 559-page plant book that
   cut the sentences read from 10,622 to 792, and on a 341-page one from 4,196 to 3,034. The 16% is from before this
-  change and has not been measured again, because the held-out package runs only once.
+  change and has not been measured again, because the held-out package runs only once. Since December 31 a review also
+  opens on the sections about the company's own equipment, with the project rules and contract terms one click away: 270
+  of those 3,034 sentences, and on the development package 238 of the 319 items. A water equipment section whose title
+  names none of the company's products is pointed out there, because it may still be theirs. Telling the model to leave out
+  background text was tried in three wordings and not adopted: the first lost real requirements, the second missed the
+  limit for recall by one, and the third removed too little.
 - **It cut sentences in two** where the PDF breaks a line: at least 21 of the 908 items above stop in the middle. A
   cause was found and fixed on the practice books on December 30, 2026. Sentences can still be cut in scanned forms
   and two-column checklists. The San Luis requests ran only once, so their numbers are from before the fix.

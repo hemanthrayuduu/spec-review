@@ -9,7 +9,7 @@ from typing import get_args
 
 import pytest
 
-from spec_review.models import MatchStatus
+from spec_review.models import BidPart, MatchStatus
 from spec_review.public.limits import NOTE_CHARS, Limits
 from spec_review.public.work import STEPS
 from scripts.make_try_files import PAGES as SAMPLE_PAGES
@@ -86,3 +86,10 @@ def test_the_page_promises_the_limits_the_service_has() -> None:
 def test_the_rules_of_the_upload_pages() -> None:
     done = subprocess.run(["node", "--test", str(Path(__file__).parent / "site" / "upload.test.mjs")], capture_output=True, text=True, timeout=60)
     assert done.returncode == 0, done.stdout[-3000:]
+
+
+def test_the_review_screen_knows_every_part_of_the_bid() -> None:
+    listed = re.search(r"const PARTS = \[(.*?)\];", SCRIPTS["app.js"])
+    assert listed is not None and tuple(re.findall(r'"([^"]+)"', listed.group(1))) == get_args(BidPart)
+    app = (SITE.parent / "app/views/common.py").read_text(encoding="utf-8")
+    assert re.search(r"^PARTS = (\(.*\))  # models.BidPart$", app, re.MULTILINE).group(1) == str(get_args(BidPart)).replace("'", '"')  # type: ignore[union-attr]

@@ -161,3 +161,35 @@ Counted on the development books: places where a line stops without punctuation 
 - **The count is a lower bound.** It does not see a sentence cut before a capital letter or across two pages.
 - **Lakeview's blocks did not change,** so its accuracy is the same. The sentence counts of the real books moved by one or none: Tulsa 10,622 and Mountain Regional 11,369 before the reading rule, 792 and 3,034 still reach the model from Tulsa and Wheeling.
 
+## 2026-12-31: a shorter list
+
+An engineer who opens a review wants the requirements for the company's own equipment. Two things stood in the way: contract terms and project rules in the same list, and background text listed as requirements.
+
+**The first is solved by sorting, not by dropping.** Every item now carries the part of the bid it comes from, and the review opens on "Our equipment". These sections are also judged first, so a spending limit is reached in the contract terms and not in the equipment. Sentences that reach the model:
+
+| Book | All | Our equipment | Other sections | Project rules | Bid and contract |
+|---|---|---|---|---|---|
+| Tulsa Haikey Creek | 792 | 201 | 589 | 0 | 2 |
+| Wheeling | 2,923 | 270 | 607 | 832 | 1,214 |
+| Manor | 5,603 | 1,171 | 1,677 | 2,324 | 431 |
+| Mountain Regional | 11,369 | 2,198 | 7,137 | 892 | 1,142 |
+
+- **Wheeling was given as 3,034 above.** That count includes 111 lines of tables of contents, which are set aside before the model sees them.
+- **"Our equipment" follows the product words, and those miss some titles.** On Manor it leaves out the Gravity Thickener section (218 sentences), which is ours, and holds two sections that are not, disc cloth filters and airlift pumps (607 of its 1,171). So the first page names every other water equipment section (Division 46) that was read in full, as one that may also be ours: eight on Manor, two on Wheeling, one on Tulsa. Counting them all as ours would have made Wheeling's first page three times as long.
+
+On Lakeview 238 of the 319 items are in "Our equipment", and 186 of those (78%) are in the answer key. For the whole list it is 224 of 319 (70%). Nothing is removed: the accuracy of the pipeline is the same as before.
+
+**The second is not solved.** The model was told what is a requirement and what is background, in three wordings. The rule was set before the first run: adopt one only if recall and mandatory recall do not drop and precision reaches 0.85.
+
+| Wording | Items | Precision | Recall | Mandatory recall | Result |
+|---|---|---|---|---|---|
+| `extract_v2`, in use | 319 | 0.702 | 0.9655 | 0.9638 | stays |
+| 1. A list of the kinds that are no requirement | 180 | 0.956 | **0.741** | **0.742** | rejected |
+| 2. "Shall", instructions and values always count, only informing text goes | 258 | 0.864 | **0.9612** | **0.9593** | rejected, by one requirement |
+| 3. The same, placed under the rule about dispositions | 304 | **0.740** | 0.9698 | 0.9683 | rejected |
+
+- **Wording 1 used the list as an excuse.** "Shall be Type 316 stainless steel" was set aside as "a standard".
+- **Wording 2 set aside no labeled requirement.** It lost two matches because it filled in a value or a unit differently ("1 hp, 460 volts, 3 phase" without a value) and found one more. That is within what any new wording changes by chance, but the rule was the rule. It is the place to start if this is tried again, with more than one scored bid to judge it on.
+- **Only the listing step ran, on Lakeview alone.** The three runs cost $0.36. No real bid was read with the new wordings.
+- **A rule in code for the lines of a standards list was looked at and not built.** They are about 20 of Lakeview's 95 extra items, but under 2% of the sentences in our sections of four real books. It would have raised this score and changed little on a real bid.
+

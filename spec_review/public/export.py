@@ -24,7 +24,7 @@ from spec_review.models import Brief, Evidence, FilterResult
 from spec_review.outputs.bundle import write_outputs
 from spec_review.public.folders import move_in
 from spec_review.render import dpi_within_budget
-from spec_review.review.groups import group_of
+from spec_review.review.groups import flags_in, group_of
 from spec_review.review.run_view import Item, RunView
 
 PAGE_DPI = 110
@@ -84,7 +84,7 @@ def item_row(it: Item, box: list[float] | None) -> dict[str, Any]:
         "section_title": r.section_title, "path": r.paragraph_path, "text": r.source_text, "group": group_of(r.category),
         "category": r.category, "mandatory": r.mandatory, "addendum": r.from_addendum, "status": m.status if m else None,
         "reason": m.reason if m else None, "confidence": round(m.confidence, 2) if m and m.confidence is not None else None,
-        "evidence": [evidence_row(e) for e in it.evidence]}
+        "part": it.part, "flags": flags_in(r.source_text), "evidence": [evidence_row(e) for e in it.evidence]}
 
 
 def brief_rows(brief: Brief) -> dict[str, Any]:
@@ -258,7 +258,7 @@ def write_review(view: RunView, info: ReviewInfo, target: Path, *, run_dir: Path
         (tmp / "review.json").write_text(json.dumps({
             "slug": info.slug, "title": info.title, "kind": info.kind, "about": info.about, "source_url": info.source_url,
             "company": view.info.company, "models": _models(run_dir) if run_dir is not None else {},
-            "run_date": view.info.created.date().isoformat(), "total": len(view.items), "counts": dict(counts),
+            "run_date": view.info.created.date().isoformat(), "total": len(view.items), "counts": dict(counts), "maybe_ours": view.maybe_ours,
             "gaps": gaps(view) + _no_picture(undrawn), "open_candidates": open_candidates, "dismissed": dismissed, "brief": brief, "pages": pages,
             "items": [item_row(i, boxes.get(i.req.req_id)) for i in view.items],
             "outputs": [{"file": f"outputs/{f}", "bytes": (tmp / "outputs" / f).stat().st_size} for f in result.files

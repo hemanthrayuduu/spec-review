@@ -146,19 +146,31 @@ async function renderHome() {
 }
 
 /* the review desk */
+const PARTS = ["Our equipment", "Other sections", "Project rules", "Bid and contract"];  // models.BidPart
 const desks = new Map();
 function desk(data) {
   const calls = decisions(data.from.key);
-  const state = { statuses: new Set(), group: "", mandatory: false, q: "", at: null, big: phone.matches };
+  const state = { statuses: new Set(), group: "", mandatory: false, flagged: false, q: "", at: null, big: phone.matches };
   const el = h("div", { class: "desk" });
   const listEl = h("ol", { class: "list", "aria-label": "Requirements" });
   const countEl = h("p", { class: "count", "aria-live": "polite", tabindex: "-1" });
   const sheetEl = h("section", { class: "sheet", "aria-label": "The page", tabindex: "-1" });
   const verdictEl = h("section", { class: "verdict", "aria-label": "The verdict", tabindex: "-1" });
   const said = h("p", { class: "sr", "aria-live": "polite" });  // tells a screen reader which item J, K or Next opened
-  const counts = data.counts;
+  // The list opens on the company's equipment. A review without parts (an older one, or a bid where no section is
+  // recognizably the company's) keeps one list.
+  const inPart = (p) => (p ? data.items.filter((i) => i.part === p) : data.items);
+  const parts = data.items.some((i) => i.part) ? PARTS.filter((p) => inPart(p).length) : [];
+  state.part = parts.includes(PARTS[0]) ? PARTS[0] : "";
+  const partSel = parts.length ? h("select", { "aria-label": "Part of the bid", onchange: (e) => { state.part = e.target.value; refresh(false); } },
+    parts.map((p) => h("option", { value: p }, `${p} (${inPart(p).length})`)), h("option", { value: "" }, `The whole bid (${data.total})`)) : null;
+  if (partSel) partSel.value = state.part;
+  const restEl = h("p", { class: "count" });
+  const flagBox = data.items.some((i) => i.flags?.length) ? h("input", { type: "checkbox", onchange: (e) => { state.flagged = e.target.checked; refresh(true); } }) : null;
+  const flagsElsewhere = () => (state.part ? data.items.filter((i) => i.part !== state.part && i.flags?.length).length : 0);
+  const flagCount = (n) => `${n} red flag${n === 1 ? "" : "s"}`;
 
-  const chips = ORDER.filter((s) => counts[s]).map((s) => h("button", {
+  const chips = ORDER.filter((s) => data.counts[s]).map((s) => h("button", {
     type: "button", class: "chip", "data-s": s, "aria-pressed": "false",
     onclick: (e) => {
       const on = !state.statuses.has(s);
@@ -166,18 +178,20 @@ function desk(data) {
       e.currentTarget.setAttribute("aria-pressed", String(on));
       refresh(true);
     },
-  }, mark(s), STATUS[s].short, h("span", { class: "n" }, String(counts[s]))));
+  }, mark(s), STATUS[s].short, h("span", { class: "n" })));
   const groups = [...new Set(data.items.map((i) => i.group))].sort();
   const search = h("input", { type: "search", placeholder: "Search the requirements", "aria-label": "Search the requirements", oninput: (e) => { state.q = e.target.value.trim().toLowerCase(); refresh(true); } });
   const queueTitle = h("summary", {}, "All requirements and filters");
-  const queue = h("details", { class: "queue", "aria-label": "Queue" }, queueTitle,
+  const queue = h("details", { class: partSel ? "queue parts" : "queue", "aria-label": "Queue" }, queueTitle,
     h("div", { class: "filters" },
+      partSel,
       h("div", { class: "chips", role: "group", "aria-label": "Show" }, chips),
       h("div", { class: "row2" }, search,
         h("select", { "aria-label": "Topic", onchange: (e) => { state.group = e.target.value; refresh(true); } },
           h("option", { value: "" }, "All topics"), groups.map((g) => h("option", { value: g }, g)))),
       h("label", { class: "check" }, h("input", { type: "checkbox", onchange: (e) => { state.mandatory = e.target.checked; refresh(true); } }), "Mandatory only"),
-      countEl),
+      flagBox && h("label", { class: "check" }, flagBox, "Red flags only"),
+      countEl, partSel && restEl),
     listEl);
   // Wide screens show the queue beside the page; on a phone it folds away once an item is picked.
   const fit = () => { queue.open = !phone.matches; };
@@ -188,23 +202,48 @@ function desk(data) {
   let shown = [], undo = null;
   const text = (i) => `${i.text} ${i.section || ""} ${i.path || ""} ${i.reason || ""}`.toLowerCase();
   function refresh(keep) {
-    shown = data.sorted.filter((i) => (!state.statuses.size || state.statuses.has(i.status)) && (!state.group || i.group === state.group)
-      && (!state.mandatory || i.mandatory) && (!state.q || text(i).includes(state.q)));
+    for (const c of chips) {
+      const n = inPart(state.part).filter((i) => i.status === c.dataset.s).length;
+      $(".n", c).textContent = String(n);
+      c.hidden = !n && !state.statuses.has(c.dataset.s);
+    }
+    shown = data.sorted.filter((i) => (!state.part || i.part === state.part) && (!state.statuses.size || state.statuses.has(i.status)) && (!state.group || i.group === state.group)
+      && (!state.mandatory || i.mandatory) && (!state.flagged || i.flags?.length) && (!state.q || text(i).includes(state.q)));
     listEl.replaceChildren(...shown.map((i) => h("li", {}, h("button", { type: "button", "data-s": i.status, "data-id": i.id, onclick: () => { open(i.id, true); if (phone.matches) { queue.open = false; el.scrollIntoView({ block: "start" }); } } },
       mark(i.status), h("span", { class: "where" }, i.path || i.section || `Page ${i.page}`),
-      h("span", { class: "snip" }, i.text), h("span", { class: "done", hidden: true })))));
+      h("span", { class: "snip" }, i.text), i.flags?.length ? h("span", { class: "flag" }, "Red flag") : null, h("span", { class: "done", hidden: true })))));
     if (!shown.length) listEl.append(h("li", { class: "count", style: "padding:0.8rem" }, "Nothing matches. Clear a filter to see more."));
     count();
     paintList();
-    if (!keep || !shown.some((i) => i.id === state.at)) shown.length && open(shown[0].id, false);
+    drawRest();
+    if (shown.length && (!keep || !shown.some((i) => i.id === state.at))) open(shown[0].id, false);
+    else drawVerdict();  // the same item is now another one of how many
   }
   function count() {
     const n = calls.count();
-    queueTitle.textContent = shown.length === data.total ? `All ${data.total} requirements and filters` : `${shown.length} of ${data.total} requirements shown`;
+    const elsewhere = flagsElsewhere();  // on a phone this folded line is all that shows
+    queueTitle.textContent = shown.length === data.total ? `All ${data.total} requirements and filters`
+      : `${shown.length} of ${data.total} requirements shown${elsewhere ? `, ${flagCount(elsewhere)} in the other parts` : ""}`;
     const button = (text, act) => h("button", { type: "button", class: "plain small-button", "data-k": "clear", onclick: () => { act(); count(); paintList(); drawVerdict(); } }, text);
     redraw(countEl, `${shown.length} of ${data.total} shown. `,
       n ? `You decided ${n}. ` : null, n ? button("Clear", () => { undo = calls.clear(); }) : null,
       !n && undo ? "Your decisions are cleared. " : null, !n && undo ? button("Undo", () => { undo(); undo = null; }) : null);
+  }
+  /* what the picked part leaves out, so nothing seems to be missing */
+  function drawRest() {
+    if (!partSel) return;
+    const rest = state.part ? data.items.filter((i) => i.part !== state.part) : [], flags = flagsElsewhere();
+    const maybe = state.part === PARTS[0] ? data.maybe_ours || [] : [];
+    const button = (k, text, flagged) => h("button", { type: "button", class: "plain small-button", "data-k": k, onclick: () => {
+      state.part = partSel.value = "";
+      if (flagged) state.flagged = flagBox.checked = true;
+      refresh(!flagged);
+      partSel.focus();
+    } }, text);
+    redraw(restEl, rest.length ? `${rest.length} more ${rest.length === 1 ? "is" : "are"} in the other parts of the bid${flags ? `, ${flags} with a red flag` : ""}. ` : null,
+      maybe.length ? `Under Other sections is water equipment that may also be yours: ${maybe.join(", ")}. ` : null,
+      rest.length ? button("whole", "Show the whole bid", false) : null, " ", flags ? button("flags", "Show the red flags", true) : null);
+    restEl.hidden = !rest.length;
   }
   function paintList() {
     for (const b of listEl.querySelectorAll("button[data-id]")) {
@@ -310,7 +349,11 @@ function desk(data) {
     else if (k === "/") { e.preventDefault(); search.focus(); }
     else if (k === "?") $("#keys").showModal();
   }
-  return { el, calls, open: (id) => { refresh(false); if (id && data.byId.has(id)) open(id, false); }, keys };
+  const goTo = (id) => {  // a link can point into another part
+    const item = data.byId.get(id);
+    if (state.part && item && item.part !== state.part) state.part = partSel.value = item.part || "";
+  };
+  return { el, calls, open: (id) => { goTo(id); refresh(false); if (id && data.byId.has(id)) open(id, false); }, keys };
 }
 
 /* the brief */

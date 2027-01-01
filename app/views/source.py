@@ -8,8 +8,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # app/ on the path
 import streamlit as st  # noqa: E402
 
 from api_client import ApiError  # noqa: E402
-from views.common import (answer_line, cited_page_pick, context, evidence_line, md, real_first,  # noqa: E402
-                          show_cited_page, show_error)
+from views.common import (answer_line, cited_page_pick, context, evidence_line, item_label, md, real_first,  # noqa: E402
+                          show_cited_page, show_error, unique_labels)
 
 api, run_id, _ = context()
 try:
@@ -32,8 +32,7 @@ if prev.button("Previous", key="src_prev", disabled=pos == 0):
     pos -= 1
 if nxt.button("Next", key="src_next", disabled=pos == len(ids) - 1):
     pos += 1
-labels = {i["req_id"]: f"[{i['code'] or '-'}] {i['section_number'] or '-'} {i['paragraph_path']}: "
-                       f"{i['source_text'][:90]}" for i in items}
+labels = unique_labels({i["req_id"]: item_label(i) for i in items})
 chosen = st.selectbox("Requirement", ids, index=pos, format_func=labels.__getitem__, key=f"src_req_{pos}")
 st.session_state["src_pos"] = ids.index(chosen)
 st.query_params["req"] = st.session_state["src_url_req"] = chosen

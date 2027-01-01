@@ -68,7 +68,8 @@ def test_checklist_filters_by_the_evidence_behind_each_decision(api: ApiClient, 
 
 def test_evidence_filter_options_show_their_counts(api: ApiClient) -> None:
     radio = checklist(api).radio(key="cl_evidence")
-    assert radio.options == ["All (3)", "Real sources only (1)", "Any real source (1)", "Uses synthetic data (1)"]
+    assert radio.options == ["All", "Real sources only", "Any real source", "Uses synthetic data"]
+    assert list(radio.proto.captions) == ["3 items", "1 item", "1 item", "1 item"]
 
 
 def test_checklist_table_says_what_each_decision_rests_on(api: ApiClient) -> None:

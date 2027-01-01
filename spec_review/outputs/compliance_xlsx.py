@@ -10,11 +10,12 @@ from spec_review.outputs.cells import keep_text, printable_row
 from spec_review.review.run_view import Item, RunView, status_label
 
 MATRIX_COLUMNS = ("Item", "Code", "Final status", "Reviewed by", "Review note", "Section", "Paragraph", "Doc", "Page",
-                  "Requirement", "Mandatory", "AI status", "AI reason", "Evidence", "Synthetic")
+                  "Requirement", "Mandatory", "AI status", "AI reason", "Evidence", "Synthetic",
+                  "Part of the bid")
 FILLS = {"C": "C6EFCE", "R": "FFEB9C", "D": "FFC7CE", "?": "D9D9D9"}
 WIDTHS = {"Item": 6, "Code": 6, "Final status": 26, "Reviewed by": 12, "Review note": 36, "Section": 11,
           "Paragraph": 11, "Doc": 12, "Page": 6, "Requirement": 70, "Mandatory": 10, "AI status": 22,
-          "AI reason": 60, "Evidence": 40, "Synthetic": 11}
+          "AI reason": 60, "Evidence": 40, "Synthetic": 11, "Part of the bid": 18}
 
 
 def evidence_text(item: Item) -> str:
@@ -26,7 +27,7 @@ def _row(n: int, it: Item) -> tuple[object, ...]:
     return (n, it.code, status_label(it), d.reviewer if d else "", d.note if d else "", r.section_number or "",
             r.paragraph_path, r.doc_id, r.page, r.source_text, "yes" if r.mandatory else "no",
             it.result.status if it.result else "not matched", it.result.reason if it.result else "",
-            evidence_text(it), "SYNTHETIC" if it.result and it.result.uses_synthetic else "")
+            evidence_text(it), "SYNTHETIC" if it.result and it.result.uses_synthetic else "", it.part or "")
 
 
 def write_compliance_matrix(view: RunView, path: Path) -> Path:

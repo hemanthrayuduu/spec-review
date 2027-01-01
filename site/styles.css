@@ -221,6 +221,7 @@ input[type="search"], input[type="text"], select, textarea { background: var(--s
 .list button[aria-current="true"] { background: var(--sunk); border-left-color: var(--s); }
 .list .where { font-weight: 600; font-variant-numeric: tabular-nums; }
 .list .snip { grid-column: 2; color: var(--ink-2); font-size: 0.95rem; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.list .flag { grid-column: 2; font-size: 0.88rem; font-weight: 600; }
 .list .done { grid-column: 2; font-size: 0.88rem; color: var(--s); }
 
 .sheet { min-width: 0; }
@@ -292,6 +293,7 @@ kbd { font: 600 0.95rem/1 var(--sans); border: 1px solid var(--rule); border-bot
   .queue, .verdict { position: sticky; top: 0.75rem; }
   .queue > summary { display: none; }
   .list { max-height: calc(100vh - 19rem); }
+  .queue.parts .list { max-height: max(12rem, calc(100vh - 26rem)); }  /* the part picker and its line above it */
   .verdict { max-height: calc(100vh - 1.5rem); overflow: auto; padding-right: 0.3rem; }
   .window { max-height: calc(100vh - 6.5rem); }
   .pager { position: static; border: 0; background: none; padding: 0; justify-content: space-between; }

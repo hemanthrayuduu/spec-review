@@ -9,6 +9,9 @@ import streamlit as st
 
 from api_client import ApiClient, ApiError
 
+PARTS = ("Our equipment", "Other sections", "Project rules", "Bid and contract")  # models.BidPart
+ALL_PARTS = "All"
+AI_CODES = {"comply": "C", "comply_with_clarification": "R", "deviation": "D", "needs_engineer": "?"}  # run_view.CODES
 STATUSES = ("comply", "comply_with_clarification", "deviation", "needs_engineer", "not_applicable")
 _MARKDOWN = re.compile(r"([\\`*_{}\[\]()#+\-.!|~<>$:&])")
 
@@ -40,10 +43,28 @@ def show_error(exc: ApiError) -> None:
 
 def item_label(item: Mapping[str, Any]) -> str:
     """The checklist picker's line: where the item is, its parameter and value, then the sentence. Two values
-    from one sentence, like a pump's flow and head, would otherwise look the same."""
+    from one sentence, like a pump's flow and head, would otherwise look the same. The letter in front is the AI's
+    status, not the final one: see unique_labels."""
     what = " ".join(str(x) for x in (item.get("parameter"), item.get("value"), item.get("unit")) if x)
-    where = f"[{item['code'] or '-'}] {item['section_number'] or '-'} {item['paragraph_path']}: "
+    where = f"[{AI_CODES.get(item.get('ai_status') or '', '-')}] {item['section_number'] or '-'} {item['paragraph_path']}: "
     return where + (f"{what} · " if what else "") + item["source_text"][:90]
+
+
+def unique_labels(labels: Mapping[str, str]) -> dict[str, str]:
+    """The labels of a picker, a repeated one numbered. Streamlit keeps a choice as its label's text (seen in 1.66). So
+    a label must not change with a decision, or the choice is lost and the next click lands on another item, and two
+    options must not share one, or the last of them opens (review 2026-12-31). Counts go into captions or a table."""
+    out: dict[str, str] = {}
+    taken = set(labels.values())
+    seen: set[str] = set()
+    for key, label in labels.items():
+        name, n = label, 1
+        while name in seen or (n > 1 and name in taken):
+            n += 1
+            name = f"{label} ({n})"
+        seen.add(name)
+        out[key] = name
+    return out
 
 
 def group_rows(items: list[dict[str, Any]], groups: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -63,6 +84,40 @@ def group_rows(items: list[dict[str, Any]], groups: list[dict[str, Any]]) -> lis
 def show_groups(items: list[dict[str, Any]], groups: list[dict[str, Any]]) -> None:
     st.dataframe(group_rows(items, groups), hide_index=True, use_container_width=True, column_config={
         "Reviewed": st.column_config.ProgressColumn("Reviewed", min_value=0.0, max_value=1.0, format="percent")})
+
+
+def in_part(items: list[dict[str, Any]], part: str) -> list[dict[str, Any]]:
+    return items if part == ALL_PARTS else [i for i in items if i["part"] == part]
+
+
+def count_text(n: int) -> str:
+    return f"{n} item{'' if n == 1 else 's'}"
+
+
+def part_count(items: list[dict[str, Any]], part: str) -> str:
+    mine = in_part(items, part)
+    return f"{sum(i['reviewed'] for i in mine)} of {len(mine)} reviewed" if mine else "none"
+
+
+def pick_part(items: list[dict[str, Any]], maybe_ours: list[str]) -> list[dict[str, Any]]:
+    """The items of the part of the bid the engineer picks, our equipment first. A review from before the parts, or
+    of a bid where no section is recognizably ours, has one list (2026-12-31)."""
+    if not any(i["part"] for i in items):
+        return items
+    parts = [*PARTS, ALL_PARTS]
+    start = PARTS[0] if in_part(items, PARTS[0]) else ALL_PARTS
+    part = st.radio("Part of the bid", parts, index=parts.index(start), horizontal=True, key="cl_part",
+                    captions=[part_count(items, p) for p in parts],
+                    help="Our equipment: the sections about this company's products. The other parts still count in the "
+                         "letter and in the draft banner.")
+    if part != ALL_PARTS:
+        flags = [(p, sum(bool(i["red_flags"]) for i in in_part(items, p))) for p in PARTS if p != part]
+        if found := ", ".join(f"{n} in {p}" for p, n in flags if n):
+            st.caption(f"Red flags in the other parts: {found}.")
+    if part == PARTS[0] and maybe_ours:
+        st.caption(f"Water equipment that may also be yours, although no product name was found in the title. It is "
+                   f"under Other sections: {md(', '.join(maybe_ours))}.")
+    return in_part(items, part)
 
 
 def flag_text(item: Mapping[str, Any]) -> str:

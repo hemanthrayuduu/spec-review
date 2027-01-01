@@ -18,7 +18,7 @@ from spec_review.api.main import create_app
 ROOT = Path(__file__).parents[1]
 sys.path.insert(0, str(ROOT / "app"))
 from api_client import ApiClient  # noqa: E402
-from views.common import item_label  # noqa: E402
+from views.common import item_label, unique_labels  # noqa: E402
 
 MAIN = str(ROOT / "app/streamlit_app.py")
 
@@ -113,6 +113,19 @@ def test_checklist_label_without_a_parameter_keeps_its_old_shape() -> None:
     item = {"code": "", "section_number": None, "paragraph_path": "1.05", "source_text": "Submit shop drawings.",
             "parameter": None, "operator": None, "value": None, "unit": None}
     assert item_label(item) == "[-] - 1.05: Submit shop drawings."
+
+
+def test_checklist_label_shows_the_status_of_the_ai_not_the_final_one() -> None:
+    """The final status changes with a decision, and a picker loses its choice when the label changes."""
+    item = {"code": "C", "ai_status": "deviation", "section_number": "7", "paragraph_path": "7.3",
+            "source_text": "Liquidated damages.", "parameter": None, "value": None, "unit": None}
+    assert item_label(item) == item_label({**item, "code": "D"}) == "[D] 7 7.3: Liquidated damages."
+
+
+def test_two_items_never_share_a_label() -> None:
+    """Picking the first of two equal labels opened the last (32 of the 8,201 items of a Mountain Regional review)."""
+    assert unique_labels({"a": "x", "b": "y", "c": "x", "d": "x"}) == {"a": "x", "b": "y", "c": "x (2)", "d": "x (3)"}
+    assert len(set(unique_labels({"a": "x", "b": "x", "c": "x (2)"}).values())) == 3
 
 
 def test_a_running_job_keeps_the_api_awake_from_any_page(api: ApiClient, monkeypatch: pytest.MonkeyPatch) -> None:

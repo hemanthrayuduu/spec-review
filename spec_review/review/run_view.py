@@ -12,7 +12,10 @@ from typing import TypeVar
 from pydantic import BaseModel
 
 from spec_review.extract.mentions import OUTSIDE_REASON
+from spec_review.filter.mentions import WATER_EQUIPMENT
+from spec_review.match.context import section_id_of
 from spec_review.models import (
+    BidPart,
     AddendumChange,
     Brief,
     CandidateResult,
@@ -28,9 +31,11 @@ from spec_review.models import (
     ReviewDecision,
     RunInfo,
     Section,
+    SectionDecision,
     SegmentResult,
     VerifyReport,
 )
+from spec_review.segment.paths import section_key
 
 CODES: dict[str, str] = {"comply": "C", "comply_with_clarification": "R", "deviation": "D", "needs_engineer": "?",
                          "not_applicable": ""}
@@ -43,6 +48,7 @@ class Item:
     result: MatchResult | None
     decision: ReviewDecision | None
     evidence: list[Evidence] = field(default_factory=list)
+    part: BidPart | None = None  # which part of the bid its section belongs to; None: this review has no parts
 
     @property
     def final_status(self) -> MatchStatus | None:
@@ -130,6 +136,9 @@ class RunView:
     candidates_known: bool = False  # candidates.json was readable, so dismissed sentences could be checked
     partly_read: list[Section] = field(default_factory=list)  # about something else: read where they name our equipment
     not_read: list[Section] = field(default_factory=list)  # left out by the filter
+    # Water equipment (Division 46) read in full whose title names none of our products, so its items are under "Other
+    # sections". The product map cannot know every name, so an engineer is told (review 2026-12-31: Manor's thickener).
+    maybe_ours: list[str] = field(default_factory=list)
 
     @property
     def unreviewed(self) -> int:
@@ -197,6 +206,13 @@ def _read_optional(path: Path, model: type[M]) -> M | None:
         return None
 
 
+def _maybe_ours(items: list[Item], decided: dict[str, SectionDecision]) -> list[str]:
+    """RunView.maybe_ours: number and title of each such section that gave an item, in the bid's order."""
+    ids = dict.fromkeys(section_id_of(i.req.req_id) for i in items if i.part == "Other sections")
+    return [f"{d.number} {d.title}" for x in ids if (d := decided.get(x)) and not d.mentions_only
+            and section_key(d.number or "").startswith(WATER_EQUIPMENT)]
+
+
 def load_run(run_dir: Path, decisions: dict[str, ReviewDecision]) -> RunView:
     extract = _read(run_dir / "extract.json", ExtractResult)
     if extract is None:
@@ -212,7 +228,9 @@ def load_run(run_dir: Path, decisions: dict[str, ReviewDecision]) -> RunView:
     for req in extract.requirements:
         result = results.get(req.req_id)
         cited = [evidence[i] for i in result.evidence_ids if i in evidence] if result else []
-        items.append(Item(req=req, result=result, decision=decisions.get(req.req_id), evidence=cited))
+        section = decided.get(section_id_of(req.req_id))
+        items.append(Item(req=req, result=result, decision=decisions.get(req.req_id), evidence=cited,
+                          part=section.part if section else None))
     cands = _read_optional(run_dir / "candidates.json", CandidateResult)
     by_id = {c.candidate_id: c for c in cands.candidates} if cands else {}
     open_list, dismissed = [], []
@@ -237,4 +255,5 @@ def load_run(run_dir: Path, decisions: dict[str, ReviewDecision]) -> RunView:
                    candidates=open_list, dismissed_shall=dismissed, candidates_known=cands is not None,
                    groups_failed=verify.groups_failed if verify else 0,
                    partly_read=[s for s in current if decided[s.section_id].mentions_only],
-                   not_read=[s for s in current if not decided[s.section_id].keep])
+                   not_read=[s for s in current if not decided[s.section_id].keep],
+                   maybe_ours=_maybe_ours(items, decided))

@@ -1,6 +1,6 @@
 """Decide which sections an equipment supplier must read (spec 8.5). Recall first; every decision has a reason."""
 
-from spec_review.filter.mentions import ALWAYS, PROCESS_DIVISIONS, limit_to_mentions, own_sections
+from spec_review.filter.mentions import ALWAYS, PROCESS_DIVISIONS, limit_to_mentions, own_sections, part_of
 from spec_review.filter.product_map import (
     ProductLine,
     ProductMap,
@@ -117,4 +117,8 @@ def decide(sections: list[Section], xrefs: list[CrossRef], pmap: ProductMap) -> 
                                                     keep=False, method="rule",
                                                     reasons=[f"no product prefix or keyword; division {division}"])
     limit_to_mentions(sections, xrefs, pmap, decided)
+    if own := own_sections(sections, pmap):
+        for s in sections:
+            if s.superseded_by is None:
+                decided[s.section_id] = decided[s.section_id].model_copy(update={"part": part_of(s, own)})
     return [decided[s.section_id] for s in sections]

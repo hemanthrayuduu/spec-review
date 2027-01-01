@@ -38,6 +38,10 @@ def page(name: str, api: ApiClient | None, **state: Any) -> AppTest:
     return at.run()
 
 
+def approve_all(at: AppTest) -> Any:
+    return next(b for b in at.button if b.key.startswith("cl_approve_all_"))
+
+
 def confirm(at: AppTest) -> None:
     next(c for c in at.checkbox if c.key.startswith("cl_approve_confirm_")).check().run()
 
@@ -52,7 +56,7 @@ def test_checklist_approve_saves_a_decision(api: ApiClient) -> None:
     at.selectbox(key="cl_req").set_value(R_DEVIATION).run()
     at.selectbox(key=f"cl_final_{R_DEVIATION}").set_value("comply_with_clarification").run()
     at.text_area(key=f"cl_note_{R_DEVIATION}").input("7 years at added cost").run()
-    at.button(key="cl_approve").click().run()
+    at.button(key=f"cl_approve_{R_DEVIATION}").click().run()
     saved = item(api, R_DEVIATION)
     assert (saved["final_status"], saved["note"], saved["reviewer"]) == ("comply_with_clarification",
                                                                        "7 years at added cost", "hr")
@@ -62,7 +66,7 @@ def test_approve_all_shown_reviews_the_filtered_rows(api: ApiClient) -> None:
     at = page("checklist", api)
     at.multiselect(key="cl_status").set_value(["comply"]).run()
     confirm(at)
-    at.button(key="cl_approve_all").click().run()
+    approve_all(at).click().run()
     assert item(api, R_COMPLY)["reviewed"] and not item(api, R_DEVIATION)["reviewed"]
 
 
@@ -70,18 +74,18 @@ def test_approve_all_leaves_needs_engineer_and_deviation_items_to_the_engineer(a
     """Code review: one click saved every unread AI status, needs_engineer and deviation included (rule 4)."""
     at = page("checklist", api)
     confirm(at)
-    at.button(key="cl_approve_all").click().run()
+    approve_all(at).click().run()
     assert item(api, R_COMPLY)["reviewed"]
     assert not item(api, R_DEVIATION)["reviewed"] and not item(api, R_OPEN)["reviewed"]
 
 
 def test_approve_all_waits_for_a_confirmation_of_the_items_shown(api: ApiClient) -> None:
     at = page("checklist", api)
-    assert at.button(key="cl_approve_all").disabled
+    assert approve_all(at).disabled
     confirm(at)
-    assert not at.button(key="cl_approve_all").disabled
+    assert not approve_all(at).disabled
     at.multiselect(key="cl_status").set_value(["comply", "not_applicable"]).run()  # same items, same tick
-    assert not at.button(key="cl_approve_all").disabled
+    assert not approve_all(at).disabled
 
 
 def test_approve_all_reports_an_api_error_instead_of_crashing(api: ApiClient, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -92,13 +96,13 @@ def test_approve_all_reports_an_api_error_instead_of_crashing(api: ApiClient, mo
     monkeypatch.setattr(api, "decide", fail)
     at = page("checklist", api)
     confirm(at)
-    at.button(key="cl_approve_all").click().run()
+    approve_all(at).click().run()
     assert not at.exception and any("0 of 1" in e.value for e in at.error)
 
 
 def test_checklist_without_a_reviewer_cannot_save(api: ApiClient) -> None:
     at = page("checklist", api, reviewer="")
-    assert at.button(key="cl_approve").disabled and any("Reviewer" in w.value for w in at.warning)
+    assert at.button(key=f"cl_approve_{R_COMPLY}").disabled and any("Reviewer" in w.value for w in at.warning)
 
 
 def test_source_viewer_shows_the_page_image(api: ApiClient) -> None:
@@ -252,10 +256,10 @@ def test_a_changed_set_of_items_needs_a_new_tick(tmp_path: Path) -> None:
     (run_dir / "match.json").write_text(report.model_dump_json())
     at = page("checklist", ApiClient("http://testserver", http=TestClient(create_app(settings, runner=fake_runner))))
     confirm(at)
-    assert not at.button(key="cl_approve_all").disabled
+    assert not approve_all(at).disabled
     at.selectbox(key="cl_req").set_value(R_COMPLY).run()
-    at.button(key="cl_approve").click().run()  # one of the two is now reviewed
-    assert not at.exception and at.button(key="cl_approve_all").disabled
+    at.button(key=f"cl_approve_{R_COMPLY}").click().run()  # one of the two is now reviewed
+    assert not at.exception and approve_all(at).disabled
 
 
 TRICKY = ["Liquidated damages of $500 per day, capped at $75,000.",

@@ -3,6 +3,7 @@
 import logging
 from collections import Counter
 from pathlib import Path
+from typing import get_args
 
 from spec_review.config import Settings
 from spec_review.knowledge.azure_search import SearchError
@@ -14,7 +15,7 @@ from spec_review.match.evidence import find_evidence
 from spec_review.match.gate import apply_gate
 from spec_review.match.judge import judge_requirements
 from spec_review.match.rules import rule_check
-from spec_review.models import ExtractResult, MatchReport, MatchResult, Requirement, SectionDecision
+from spec_review.models import BidPart, ExtractResult, MatchReport, MatchResult, Requirement, SectionDecision
 
 logger = logging.getLogger("spec_review.match")
 COST_PER_1000 = 0.75  # rough Azure cost of judging 1,000 requirements with gpt-5-mini
@@ -24,6 +25,12 @@ __all__ = ["section_id_of"]  # kept importable from here for older callers
 def product_lines_for(req: Requirement, decisions: dict[str, SectionDecision]) -> list[str]:
     d = decisions.get(section_id_of(req.req_id))
     return list(d.product_lines) if d is not None and d.product_lines else ["general"]
+
+
+def judging_order(req: Requirement, decisions: dict[str, SectionDecision]) -> int:
+    """The company's equipment first, contract terms last: a review can reach its spending limit on the way."""
+    d = decisions.get(section_id_of(req.req_id))
+    return get_args(BidPart).index(d.part) if d is not None and d.part is not None else len(get_args(BidPart))
 
 
 def run_match(package_id: str, reqs: list[Requirement], decisions: dict[str, SectionDecision], kb: KnowledgeBase,
@@ -41,7 +48,7 @@ def run_match(package_id: str, reqs: list[Requirement], decisions: dict[str, Sec
         if (why := search_failures.get(r.req_id)) is not None:
             results[r.req_id] = MatchResult(req_id=r.req_id, status="needs_engineer", method="llm", confidence=0.0,
                                             reason=f"evidence search failed, so the requirement was not judged: {why}")
-    rest = [r for r in rest if r.req_id not in search_failures]
+    rest = sorted((r for r in rest if r.req_id not in search_failures), key=lambda r: judging_order(r, decisions))
     judged, calls, failed = judge_requirements(rest, lines, evidence, judge_client, votes=votes, contexts=contexts,
                                                unanimous_comply=unanimous_comply)
     judged, gated = apply_gate(judged, threshold)

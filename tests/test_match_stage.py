@@ -7,7 +7,7 @@ from llm_fakes import ScriptedProvider
 from spec_review.config import Settings
 from spec_review.knowledge.corpus import build_corpus
 from spec_review.knowledge.index import KeywordIndex, KnowledgeBase, MemoryIndex
-from spec_review.llm.client import LLMClient
+from spec_review.llm.client import LLMClient, RunBudget
 from spec_review.llm.mock import FakeEmbedder
 from spec_review.match.gate import apply_gate
 from spec_review.match.stage import match_package, product_lines_for, run_match, section_id_of
@@ -206,3 +206,31 @@ def test_a_search_outage_stops_retrying_after_a_few_failures() -> None:
     out = find_evidence(many, replace(kb, vectors=DownIndex()), embed_client, failures=failures)
     assert out == {} and set(failures) == {r.req_id for r in many}
     assert DownIndex.calls == OUTAGE_AFTER
+
+
+def judged_in_order(parts: dict[str, str | None], limit: float = 0.0) -> tuple[list[str], list[str]]:
+    """The section of each requirement in the order the judge saw them, and the reasons in the report's order."""
+    kb, embed_client = kb_with([cap("screens", "wash water", 20, 30, "gpm", terms=[], cid="B")])
+    reqs = [in_section(sid, parameter="cost", value=None, unit=None, operator=None, source_text=f"Term of {sid} shall apply.")
+            for sid in parts]
+    decided = {sid: decision(sid, []).model_copy(update={"part": part}) for sid, part in parts.items()}
+    good = json.dumps({"status": "needs_engineer", "reason": "judged", "evidence_ids": [], "confidence": 0.9})
+    judge = ScriptedProvider([good] * len(reqs))
+    client = LLMClient(judge, price_input_per_mtok=1000.0, budget=RunBudget(limit) if limit else None)
+    rep = run_match("p", reqs, decided, kb, embed_client, client, 0.6)
+    assert [r.req_id for r in rep.results] == [r.req_id for r in reqs]  # the report keeps the order of the book
+    seen = [next(sid for sid in parts if f"Term of {sid} shall" in p) for p in judge.prompts]
+    return seen, [r.reason for r in rep.results]
+
+
+def test_our_equipment_is_judged_first_and_contract_terms_last() -> None:
+    """2026-12-31: a review that reached its limit had judged the contract terms and not the equipment."""
+    parts: dict[str, str | None] = {"rfp#1": "Bid and contract", "specs#1": "Project rules", "specs#2": "Other sections",
+                                    "specs#3": "Our equipment"}
+    assert judged_in_order(parts)[0] == ["specs#3", "specs#2", "specs#1", "rfp#1"]
+    seen, reasons = judged_in_order(parts, limit=0.001)
+    assert seen == ["specs#3"] and reasons[3] == "judged" and all("limit" in r for r in reasons[:3])
+
+
+def test_without_parts_the_judging_follows_the_book() -> None:
+    assert judged_in_order({"rfp#1": None, "specs#3": None, "specs#2": None})[0] == ["rfp#1", "specs#3", "specs#2"]

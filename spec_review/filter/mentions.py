@@ -7,7 +7,7 @@ from collections.abc import Sequence
 
 from spec_review.filter.product_map import ProductMap, first_hit, keyword_re, lines_named, prefix_lines
 from spec_review.ingest.normalize import MARKER_RE
-from spec_review.models import Block, CrossRef, Section, SectionDecision
+from spec_review.models import BidPart, Block, CrossRef, Section, SectionDecision
 from spec_review.segment.paths import path_key, section_key
 
 PROCESS_DIVISIONS = {"11", "13", "40", "41", "43", "44", "46"}
@@ -30,6 +30,16 @@ def is_technical(s: Section) -> bool:
     """A current, numbered section outside the front end and Divisions 00 and 01."""
     return (s.superseded_by is None and s.number is not None and s.numbering_style != "front_end"
             and not section_key(s.number).startswith(("00", "01")))
+
+
+def part_of(s: Section, own: set[str]) -> BidPart:
+    """Which part of the bid this section belongs to: the company's equipment, or what comes with it."""
+    if s.section_id in own:
+        return "Our equipment"
+    if is_technical(s):
+        return "Other sections"
+    return "Project rules" if s.numbering_style != "front_end" and section_key(s.number or "").startswith("01") \
+        else "Bid and contract"
 
 
 def _unmarked_heading(b: Block) -> bool:

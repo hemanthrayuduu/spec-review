@@ -281,3 +281,28 @@ def test_a_dropped_section_is_not_marked() -> None:
 
 def test_lakeview_has_no_limited_section(lakeview_segmented: tuple[list[Section], list[CrossRef]]) -> None:
     assert not any(d.mentions_only for d in decide(*lakeview_segmented, load_product_map()))
+
+
+def parts(sections: list[Section]) -> dict[str | None, str | None]:
+    return {d.number: d.part for d in decide(sections, [], load_product_map())}
+
+
+def test_every_section_knows_its_part_of_the_bid() -> None:
+    """2026-12-31: in Wheeling 270 of 3,034 listed sentences are about our equipment, the rest hid them."""
+    front = sec("7", "COMMERCIAL TERMS", FILLER).model_copy(update={"numbering_style": "front_end"})
+    unnumbered = sec("x", "FRONT MATTER", FILLER).model_copy(update={"number": None})
+    assert parts([OWN, front, unnumbered, sec("00 72 00", "GENERAL CONDITIONS", FILLER),
+                  sec("01 33 00", "SUBMITTAL PROCEDURES", FILLER), sec("09 90 00", "COATINGS", FILLER)]) == {
+        "46 21 00": "Our equipment", "7": "Bid and contract", None: "Bid and contract",
+        "00 72 00": "Bid and contract", "01 33 00": "Project rules", "09 90 00": "Other sections"}
+
+
+def test_a_bid_without_a_section_of_ours_has_no_parts() -> None:  # a short purchase request: one list, as before
+    assert set(parts([sec("01 33 00", "SUBMITTALS", FILLER), sec("43 23 13", "PUMPS", FILLER)]).values()) == {None}
+
+
+def test_a_replaced_section_has_no_part_and_makes_none() -> None:
+    old = OWN.model_copy(update={"superseded_by": "Addendum 1"})
+    assert set(parts([old, sec("43 23 13", "PUMPS", FILLER)]).values()) == {None}
+    assert parts([old, sec("46 43 00", "CIRCULAR CLARIFIER EQUIPMENT", FILLER)]) == {
+        "46 21 00": None, "46 43 00": "Our equipment"}
